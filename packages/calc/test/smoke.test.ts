@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_UNITS } from '../src/index.js';
+import { BASE_UNITS } from '@myfood/shared';
 
 describe('calc workspace', () => {
   it('uses the shared base units', () => {

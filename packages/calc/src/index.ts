@@ -1,2 +1,9 @@
-// Reine Berechnungslogik ohne I/O. Wird in T2 (Einheiten) und T3 (Kosten, Nährwerte) gefüllt.
-export { BASE_UNITS } from '@myfood/shared';
+// Reine Berechnungslogik ohne I/O. Kosten und Nährwerte folgen in T3.
+export { Dec, dec, ZERO, type DecInput } from './decimal.js';
+export {
+  toBase,
+  type ConversionFailure,
+  type ConversionResult,
+  type ConvertibleFood,
+} from './units.js';
+export { formatAmount, formatEuroFromCents, formatNumber, formatQuantity } from './format.js';
