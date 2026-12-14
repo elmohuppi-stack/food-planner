@@ -8,3 +8,4 @@ export * from './units.js';
 export * from './domain.js';
 
 export * from './auth.js';
+export * from './household.js';

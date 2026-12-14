@@ -6,6 +6,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { AppError } from './errors.js';
 import { registerAuth } from './modules/auth/routes.js';
+import { registerHousehold } from './modules/household/routes.js';
 import { registerErrorHandling } from './plugins/error-handler.js';
 import { registerOriginCheck } from './plugins/origin-check.js';
 
@@ -34,6 +35,7 @@ export async function buildApp({ config, db }: AppDeps) {
   });
   registerOriginCheck(app, config);
   registerAuth(app, { config, db });
+  registerHousehold(app, { db });
 
   app.get('/api/v1/health', { config: { public: true } }, async () => ({ status: 'ok' }));
 
