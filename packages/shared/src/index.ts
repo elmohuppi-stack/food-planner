@@ -4,3 +4,5 @@ export type BaseUnit = 'g' | 'ml';
 export const BASE_UNITS: readonly BaseUnit[] = ['g', 'ml'];
 
 export * from './units.js';
+
+export * from './domain.js';

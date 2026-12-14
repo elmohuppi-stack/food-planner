@@ -4,3 +4,4 @@ dist
 build
 pnpm-lock.yaml
 apps/api/src/db/migrations
+coverage

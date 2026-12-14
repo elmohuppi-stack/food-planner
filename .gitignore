@@ -7,3 +7,4 @@ build/
 .svelte-kit/
 .DS_Store
 *.log
+coverage/
