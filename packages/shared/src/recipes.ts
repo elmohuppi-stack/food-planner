@@ -113,3 +113,17 @@ export const compareQuerySchema = z.object({
     .pipe(z.array(z.uuid()).min(2, 'Mindestens zwei Rezepte angeben.').max(6)),
   strategy: z.enum(COST_STRATEGIES).optional(),
 });
+
+// ---- Zutaten-Parser
+
+export const parseIngredientsBodySchema = z.object({
+  lines: z.array(z.string().max(500)).min(1).max(200),
+});
+export type ParseIngredientsBody = z.input<typeof parseIngredientsBodySchema>;
+
+export const learnAliasBodySchema = z.object({
+  /** Text, wie er im Rezept stand („Hühnerbrust“) */
+  term: z.string().trim().min(1).max(120),
+  /** vom Nutzer bestätigtes Lebensmittel */
+  foodId: z.uuid(),
+});

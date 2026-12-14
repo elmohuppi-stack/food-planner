@@ -22,6 +22,13 @@
       "when": 1797234433182,
       "tag": "0002_price_history_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797248428492,
+      "tag": "0003_aliases_household",
+      "breakpoints": true
     }
   ]
 }

@@ -189,7 +189,6 @@ describe('Änderungen und Rechte', () => {
       ['DELETE', `/foods/${g.id}`],
       ['PUT', `/foods/${g.id}/nutrients`, { values: {} }],
       ['PUT', `/foods/${g.id}/conversions`, { conversions: [] }],
-      ['POST', `/foods/${g.id}/aliases`, { alias: 'x' }],
     ] as const) {
       expect((await req('owner', m, url, body)).statusCode, `${m} ${url}`).toBe(403);
     }
@@ -329,6 +328,43 @@ describe('Aliase', () => {
     const alias = (await req('owner', 'POST', `/foods/${a.id}/aliases`, { alias: 'Eins' })).json();
     expect((await req('owner', 'DELETE', `/foods/${b.id}/aliases/${alias.id}`)).statusCode).toBe(
       404,
+    );
+  });
+});
+
+describe('Aliase und Haushalte', () => {
+  it('auch globale Lebensmittel erhalten Aliase, sichtbar nur für den eigenen Haushalt', async () => {
+    const g = await globalFood('Hühnerbrustfilet');
+    const a = await req('owner', 'POST', `/foods/${g.id}/aliases`, { alias: 'Hähnchenbrust' });
+    expect(a.statusCode).toBe(201);
+    expect((await req('owner', 'GET', `/foods/${g.id}`)).json().aliases).toEqual([
+      { id: a.json().id, alias: 'Hähnchenbrust' },
+    ]);
+    expect((await req('fremd', 'GET', `/foods/${g.id}`)).json().aliases).toEqual([]);
+    const hit = async (who: string) =>
+      (await req(who, 'GET', '/foods/search?q=Hähnchenbrust')).json();
+    expect(await hit('owner')).toEqual([
+      expect.objectContaining({ matchedAlias: 'Hähnchenbrust' }),
+    ]);
+    expect(await hit('fremd')).toEqual([]);
+    expect((await req('fremd', 'GET', '/foods?q=Hähnchenbrust')).json().total).toBe(0);
+    expect((await req('owner', 'GET', '/foods?q=Hähnchenbrust')).json().total).toBe(1);
+    // derselbe Text darf im anderen Haushalt eigenständig angelegt werden
+    expect(
+      (await req('fremd', 'POST', `/foods/${g.id}/aliases`, { alias: 'Hähnchenbrust' })).statusCode,
+    ).toBe(201);
+  });
+
+  it('einen fremden Alias kann man nicht löschen, den eigenen schon', async () => {
+    const g = await globalFood('Mehl Type 405');
+    const mine = (
+      await req('owner', 'POST', `/foods/${g.id}/aliases`, { alias: 'Weizenmehl' })
+    ).json();
+    expect((await req('fremd', 'DELETE', `/foods/${g.id}/aliases/${mine.id}`)).statusCode).toBe(
+      404,
+    );
+    expect((await req('owner', 'DELETE', `/foods/${g.id}/aliases/${mine.id}`)).statusCode).toBe(
+      204,
     );
   });
 });

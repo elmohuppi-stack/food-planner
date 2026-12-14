@@ -194,7 +194,7 @@ describe('Lebensmittel', () => {
     await db.insert(foodAliases).values({ foodId: f.id, alias: 'Hühnerbrust' });
     expect(
       await dbError(db.insert(foodAliases).values({ foodId: f.id, alias: 'Hühnerbrust' })),
-    ).toContain('food_aliases_food_alias_unique');
+    ).toContain('food_aliases_food_household_alias_unique');
     await db.delete(foods).where(eq(foods.id, f.id));
     expect(await db.select().from(foodAliases)).toHaveLength(0);
   });

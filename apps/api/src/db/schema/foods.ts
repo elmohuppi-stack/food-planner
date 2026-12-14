@@ -76,11 +76,18 @@ export const foodAliases = pgTable(
     foodId: uuid('food_id')
       .notNull()
       .references(() => foods.id, { onDelete: 'cascade' }),
+    /**
+     * Haushalt, der den Alias angelegt hat. So können Haushalte auch globale Lebensmittel (BLS)
+     * mit eigenen Schreibweisen versehen, ohne dass es andere sehen. null = für alle sichtbar.
+     */
+    householdId: uuid('household_id').references(() => households.id, { onDelete: 'cascade' }),
     alias: text('alias').notNull(),
     createdAt: createdAt(),
   },
   (t) => [
-    unique('food_aliases_food_alias_unique').on(t.foodId, t.alias),
+    unique('food_aliases_food_household_alias_unique')
+      .on(t.foodId, t.householdId, t.alias)
+      .nullsNotDistinct(),
     index('food_aliases_alias_trgm_idx').using('gin', t.alias.op('gin_trgm_ops')),
   ],
 );

@@ -26,6 +26,7 @@ import {
 } from '../../db/schema/index.js';
 import { AppError, forbidden, notFound } from '../../errors.js';
 import { parse } from '../../plugins/validate.js';
+import { addAlias } from './aliases.js';
 import { recomputeForFoods } from '../metrics/compute.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,7 +106,7 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
         or(
           sql`${foods.name} ilike ${like}`,
           sql`${foods.name} % ${query.q}`,
-          sql`exists (select 1 from food_aliases a where a.food_id = ${foods.id} and a.alias ilike ${like})`,
+          sql`exists (select 1 from food_aliases a where a.food_id = ${foods.id} and (a.household_id is null or a.household_id = ${hid(req)}) and a.alias ilike ${like})`,
         )!,
       );
     }
@@ -165,11 +166,12 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
       select id, name, base_unit, matched_alias from (
         select f.id, f.name, f.base_unit,
           (select a.alias from food_aliases a
-             where a.food_id = f.id and (a.alias ilike ${like} or a.alias % ${q})
+             where a.food_id = f.id and (a.household_id is null or a.household_id = ${hid(req)})
+               and (a.alias ilike ${like} or a.alias % ${q})
              order by similarity(a.alias, ${q}) desc limit 1) as matched_alias,
           greatest(
             similarity(f.name, ${q}),
-            coalesce((select max(similarity(a.alias, ${q})) from food_aliases a where a.food_id = f.id), 0)
+            coalesce((select max(similarity(a.alias, ${q})) from food_aliases a where a.food_id = f.id and (a.household_id is null or a.household_id = ${hid(req)})), 0)
           ) as score,
           (f.name ilike ${prefix}) as is_prefix,
           (f.name ilike ${like}) as is_contained
@@ -230,7 +232,12 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
       db
         .select({ id: foodAliases.id, alias: foodAliases.alias })
         .from(foodAliases)
-        .where(eq(foodAliases.foodId, id))
+        .where(
+          and(
+            eq(foodAliases.foodId, id),
+            or(isNull(foodAliases.householdId), eq(foodAliases.householdId, hid(req))),
+          ),
+        )
         .orderBy(asc(foodAliases.alias)),
       db
         .select({ unit: foodUnitConversions.unit, baseAmount: foodUnitConversions.baseAmount })
@@ -412,36 +419,39 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
     return (await detail(req, food.id)).conversions;
   });
 
+  // Aliase gehören dem Haushalt, der sie anlegt: auch globale Lebensmittel können eigene Schreibweisen erhalten.
   app.post('/api/v1/foods/:id/aliases', async (req, reply) => {
-    const food = await loadEditable(req);
+    writer(req);
+    const food = await loadVisible(req);
     const { alias } = parse(aliasBodySchema, req.body);
-    const existing = await db
-      .select({ id: foodAliases.id })
-      .from(foodAliases)
-      .where(
-        and(eq(foodAliases.foodId, food.id), sql`lower(${foodAliases.alias}) = lower(${alias})`),
-      );
-    if (existing.length > 0 || food.name.toLowerCase() === alias.toLowerCase()) {
+    const result = await addAlias(db, hid(req), food, alias);
+    if (!result.created) {
       throw new AppError(
         409,
         'ALIAS_EXISTS',
         `„${alias}“ ist schon als Name oder Alias vorhanden.`,
       );
     }
-    const [row] = await db
-      .insert(foodAliases)
-      .values({ foodId: food.id, alias })
-      .returning({ id: foodAliases.id, alias: foodAliases.alias });
-    return reply.status(201).send(row);
+    return reply.status(201).send(result.alias);
   });
 
   app.delete('/api/v1/foods/:id/aliases/:aliasId', async (req, reply) => {
-    const food = await loadEditable(req);
+    writer(req);
+    const food = await loadVisible(req);
     const { aliasId } = req.params as { aliasId: string };
     if (!UUID.test(aliasId)) throw notFound('Alias');
     const rows = await db
       .delete(foodAliases)
-      .where(and(eq(foodAliases.id, aliasId), eq(foodAliases.foodId, food.id)))
+      .where(
+        and(
+          eq(foodAliases.id, aliasId),
+          eq(foodAliases.foodId, food.id),
+          // Alias ohne Haushalt an einem eigenen Lebensmittel gehört diesem Haushalt
+          food.householdId === hid(req)
+            ? or(eq(foodAliases.householdId, hid(req)), isNull(foodAliases.householdId))
+            : eq(foodAliases.householdId, hid(req)),
+        ),
+      )
       .returning({ id: foodAliases.id });
     if (rows.length === 0) throw notFound('Alias');
     return reply.status(204).send();
