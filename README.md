@@ -33,6 +33,7 @@ pnpm dev
 | `pnpm lint`      | ESLint                                  |
 | `pnpm build`     | Produktions-Build aller Pakete          |
 | `pnpm test:e2e`  | Abnahmefluss im Browser (Playwright)    |
+| `pnpm seed:dev`  | Beispieldaten (nur Entwicklung)         |
 | `pnpm db:up`     | Postgres 17 für die Entwicklung starten |
 | `pnpm db:down`   | Postgres stoppen (Daten bleiben)        |
 
