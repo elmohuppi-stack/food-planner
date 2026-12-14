@@ -10,3 +10,4 @@ export * from './domain.js';
 export * from './auth.js';
 export * from './household.js';
 export * from './foods.js';
+export * from './products.js';

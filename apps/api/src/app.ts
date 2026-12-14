@@ -7,6 +7,9 @@ import type { Db } from './db/client.js';
 import { AppError } from './errors.js';
 import { registerAuth } from './modules/auth/routes.js';
 import { registerFoods } from './modules/foods/routes.js';
+import type { FoodDataProvider } from './modules/food-data/provider.js';
+import { OpenFoodFactsProvider } from './modules/food-data/open-food-facts.js';
+import { registerProducts } from './modules/products/routes.js';
 import { registerHousehold } from './modules/household/routes.js';
 import { registerErrorHandling } from './plugins/error-handler.js';
 import { registerOriginCheck } from './plugins/origin-check.js';
@@ -14,9 +17,11 @@ import { registerOriginCheck } from './plugins/origin-check.js';
 export interface AppDeps {
   config: Config;
   db: Db;
+  /** Quelle für EAN-Abfragen; Standard ist Open Food Facts, Tests übergeben eine Attrappe */
+  foodData?: FoodDataProvider;
 }
 
-export async function buildApp({ config, db }: AppDeps) {
+export async function buildApp({ config, db, foodData }: AppDeps) {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL ?? (config.NODE_ENV === 'test' ? 'silent' : 'info'),
@@ -38,6 +43,12 @@ export async function buildApp({ config, db }: AppDeps) {
   registerAuth(app, { config, db });
   registerHousehold(app, { db });
   registerFoods(app, { db });
+  registerProducts(app, {
+    db,
+    foodData:
+      foodData ??
+      new OpenFoodFactsProvider({ baseUrl: config.OFF_BASE_URL, userAgent: config.OFF_USER_AGENT }),
+  });
 
   app.get('/api/v1/health', { config: { public: true } }, async () => ({ status: 'ok' }));
 

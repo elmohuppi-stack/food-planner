@@ -22,6 +22,9 @@ const schema = z.object({
     .transform((v) => v === 'true'),
   /** Zusätzlich erlaubte Origins für schreibende Anfragen, kommagetrennt (z. B. https://myfood.example) */
   ALLOWED_ORIGINS: z.string().default('').transform(csv),
+  /** Open Food Facts (Produktabfrage per EAN); Adresse nur für Tests/Spiegel ändern */
+  OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
+  OFF_USER_AGENT: z.string().default('MyFood-SelfHosted/0.1'),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
   LOGIN_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
 });
