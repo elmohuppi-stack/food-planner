@@ -61,6 +61,13 @@ export const NUTRITION_SOURCES = [
     qualityRank: 30,
   },
   {
+    code: 'starter',
+    name: 'Startliste (gerundete Richtwerte)',
+    license: 'eigene Zusammenstellung, keine Datenbank-Übernahme',
+    url: null,
+    qualityRank: 35,
+  },
+  {
     code: 'off',
     name: 'Open Food Facts',
     license: 'ODbL 1.0',

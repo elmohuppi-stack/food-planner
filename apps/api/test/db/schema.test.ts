@@ -79,7 +79,13 @@ describe('Migrationen und Stammdaten', () => {
         .sort(),
     ).toEqual(['carbs', 'energy_kcal', 'fat', 'protein']);
     const sources = await db.select().from(nutritionSources);
-    expect(sources.map((s) => s.code).sort()).toEqual(['bls_4_0', 'label', 'manual', 'off']);
+    expect(sources.map((s) => s.code).sort()).toEqual([
+      'bls_4_0',
+      'label',
+      'manual',
+      'off',
+      'starter',
+    ]);
   });
 
   it('der Seed ist idempotent und überschreibt keine Anpassungen', async () => {
