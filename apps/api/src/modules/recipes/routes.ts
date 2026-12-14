@@ -1,9 +1,10 @@
-import { dec, calculateRecipe, householdServings } from '@myfood/calc';
+import { dec, calculateRecipe, householdServings, type CalcIngredient } from '@myfood/calc';
 import {
   calculateQuerySchema,
   compareQuerySchema,
   cookedBodySchema,
   listRecipesQuerySchema,
+  previewBodySchema,
   recipeBodySchema,
   recipeDetailQuerySchema,
   type CostStrategy,
@@ -27,7 +28,7 @@ import {
 import { AppError, forbidden, notFound } from '../../errors.js';
 import { parse } from '../../plugins/validate.js';
 import { imageLinks } from '../uploads/routes.js';
-import { loadCalcRecipes } from '../metrics/load.js';
+import { loadCalcFoods, loadCalcRecipes } from '../metrics/load.js';
 import {
   ensureFreshMetrics,
   recomputeRecipes,
@@ -522,6 +523,47 @@ export function registerRecipes(app: FastifyInstance, { db }: { db: Db }) {
         : undefined,
       ...serializeResult(result),
     };
+  });
+
+  // Berechnet Kosten und Nährwerte für ein ungespeichertes Rezept (Live-Anzeige im Editor)
+  app.post('/api/v1/recipes/preview', async (req) => {
+    const body = parse(previewBodySchema, req.body);
+    const strategy = body.strategy ?? defaultStrategy(req);
+    const ids = [...new Set(body.ingredients.flatMap((i) => (i.foodId ? [i.foodId] : [])))];
+    if (ids.length > 0) {
+      const ok = await db
+        .select({ id: foods.id })
+        .from(foods)
+        .where(
+          and(
+            inArray(foods.id, ids),
+            or(isNull(foods.householdId), eq(foods.householdId, hid(req))),
+          ),
+        );
+      if (ok.length !== ids.length) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Mindestens ein Lebensmittel existiert nicht.');
+      }
+    }
+    const foodMap = await loadCalcFoods(db, hid(req), ids);
+    const asOf = today();
+    const result = calculateRecipe({
+      servings: dec(body.servings),
+      targetServings: dec(body.servings),
+      costStrategy: strategy,
+      asOf,
+      ingredients: body.ingredients.map((i, idx): CalcIngredient => {
+        const food = i.foodId ? (foodMap.get(i.foodId) ?? null) : null;
+        return {
+          id: String(idx),
+          name: food?.name ?? i.rawText,
+          amount: i.amount == null ? null : dec(i.amount),
+          unit: i.unit ?? null,
+          optional: i.optional,
+          food,
+        };
+      }),
+    });
+    return { strategy, asOf, ...serializeResult(result) };
   });
 
   // --------------------------------------------------------- Kochprotokoll

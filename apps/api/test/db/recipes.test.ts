@@ -942,3 +942,65 @@ describe('Haushaltsmitglieder bleiben unberührt', () => {
     expect((await db.select().from(householdMembers)).length).toBe(1);
   });
 });
+
+describe('POST /recipes/preview', () => {
+  it('rechnet ein ungespeichertes Rezept wie das gespeicherte und speichert nichts', async () => {
+    const quark = await makeFood({ name: 'Magerquark', nutrients: QUARK, pricePerKg: 258 });
+    const payload = { servings: 2, ingredients: [ing(quark.id, 250)] };
+    const res = await req('owner', 'POST', '/recipes/preview', payload);
+    expect(res.statusCode, res.body).toBe(200);
+    const p = res.json();
+    expect(p).toMatchObject({ strategy: 'last_purchase', asOf: TODAY, servings: '2' });
+    expect(Number(p.totals.costCents.value)).toBeCloseTo(64.5, 4);
+    expect(Number(p.perServing.nutrients.energy_kcal.value)).toBeCloseTo(83.75, 4);
+    expect(p.completeness).toEqual({ cost: true, nutrition: true, requiredNutrition: true });
+
+    const saved = await createRecipe({ servings: 2, ingredients: [ing(quark.id, 250)] });
+    expect(Number(saved.metrics.costPerServingCents)).toBeCloseTo(
+      Number(p.perServing.costCents.value),
+      6,
+    );
+    expect((await db.select().from(recipes)).length).toBe(1);
+  });
+
+  it('meldet fehlende Daten als Hinweise und akzeptiert eine Strategie', async () => {
+    const f = await makeFood({ name: 'Ohne Preis', nutrients: QUARK });
+    const res = await req('owner', 'POST', '/recipes/preview', {
+      servings: 1,
+      strategy: 'cheapest',
+      ingredients: [ing(f.id, 100), { rawText: 'Mystery', foodId: null, amount: 5, unit: 'g' }],
+    });
+    const p = res.json();
+    expect(p.strategy).toBe('cheapest');
+    expect(p.completeness.cost).toBe(false);
+    expect(p.issues.length).toBeGreaterThan(0);
+  });
+
+  it('leeres Rezept, Prüfung der Eingaben, fremde Lebensmittel, Betrachter erlaubt', async () => {
+    expect((await req('owner', 'POST', '/recipes/preview', { servings: 2 })).statusCode).toBe(200);
+    expect((await req('owner', 'POST', '/recipes/preview', { servings: 0 })).statusCode).toBe(400);
+    const own = await makeFood({ name: 'Eigen' });
+    const other = await req('fremd', 'POST', '/recipes/preview', {
+      servings: 2,
+      ingredients: [ing(own.id, 10)],
+    });
+    expect(other.statusCode).toBe(400);
+    expect(
+      (
+        await req('viewer', 'POST', '/recipes/preview', {
+          servings: 2,
+          ingredients: [ing(own.id, 10)],
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: '/api/v1/recipes/preview',
+          payload: { servings: 1 },
+        })
+      ).statusCode,
+    ).toBe(401);
+  });
+});

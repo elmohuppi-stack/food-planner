@@ -36,30 +36,13 @@ const isDietFlag = (v: string): v is DietFlag => (DIET_FLAGS as readonly string[
 const isNutrient = (v: string): v is NutrientCode =>
   (NUTRIENT_CODES as readonly string[]).includes(v);
 
-/** Lädt Rezepte samt Lebensmitteldaten, Preisen und Umrechnungen im Format von @myfood/calc. */
-export async function loadCalcRecipes(
+/** Lädt Lebensmitteldaten, Preise und Umrechnungen im Format von @myfood/calc. */
+export async function loadCalcFoods(
   db: Db,
   householdId: string,
-  recipeIds: string[],
-): Promise<LoadedRecipe[]> {
-  if (recipeIds.length === 0) return [];
-  const recipeRows = await db
-    .select({ id: recipes.id, servings: recipes.servings })
-    .from(recipes)
-    .where(and(inArray(recipes.id, recipeIds), eq(recipes.householdId, householdId)));
-  if (recipeRows.length === 0) return [];
-  const ingredientRows = await db
-    .select()
-    .from(recipeIngredients)
-    .where(
-      inArray(
-        recipeIngredients.recipeId,
-        recipeRows.map((r) => r.id),
-      ),
-    )
-    .orderBy(asc(recipeIngredients.recipeId), asc(recipeIngredients.position));
-
-  const foodIds = [...new Set(ingredientRows.flatMap((i) => (i.foodId ? [i.foodId] : [])))];
+  ids: string[],
+): Promise<Map<string, CalcFood>> {
+  const foodIds = [...new Set(ids)];
   const foodMap = new Map<string, CalcFood>();
   if (foodIds.length > 0) {
     const [foodRows, conversionRows, nutrientRows, priceRows] = await Promise.all([
@@ -131,6 +114,37 @@ export async function loadCalcRecipes(
       });
     }
   }
+  return foodMap;
+}
+
+/** Lädt Rezepte samt Lebensmitteldaten, Preisen und Umrechnungen im Format von @myfood/calc. */
+export async function loadCalcRecipes(
+  db: Db,
+  householdId: string,
+  recipeIds: string[],
+): Promise<LoadedRecipe[]> {
+  if (recipeIds.length === 0) return [];
+  const recipeRows = await db
+    .select({ id: recipes.id, servings: recipes.servings })
+    .from(recipes)
+    .where(and(inArray(recipes.id, recipeIds), eq(recipes.householdId, householdId)));
+  if (recipeRows.length === 0) return [];
+  const ingredientRows = await db
+    .select()
+    .from(recipeIngredients)
+    .where(
+      inArray(
+        recipeIngredients.recipeId,
+        recipeRows.map((r) => r.id),
+      ),
+    )
+    .orderBy(asc(recipeIngredients.recipeId), asc(recipeIngredients.position));
+
+  const foodMap = await loadCalcFoods(
+    db,
+    householdId,
+    ingredientRows.flatMap((i) => (i.foodId ? [i.foodId] : [])),
+  );
 
   return recipeRows.map((r) => ({
     id: r.id,

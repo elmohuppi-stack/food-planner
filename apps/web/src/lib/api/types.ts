@@ -148,3 +148,182 @@ export const STRATEGY_LABELS: Record<CostStrategy, string> = {
   average: 'Durchschnittspreis',
   reference: 'Referenzpreis',
 };
+
+// ---------------------------------------------------------------- Rezepte
+
+export interface ImageLinks {
+  url: string;
+  thumbUrl: string;
+}
+
+/** Kennzahlen pro Standardportion; Cent als Dezimalstring, Nährwerte als Zahl. */
+export interface RecipeMetrics {
+  costStrategy: CostStrategy;
+  asOf: string;
+  computedAt: string;
+  totalCostCents: string | null;
+  costPerServingCents: string | null;
+  costComplete: boolean;
+  kcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+  fiber: number | null;
+  satFat: number | null;
+  sugar: number | null;
+  salt: number | null;
+  nutritionComplete: boolean;
+  requiredNutritionComplete: boolean;
+  proteinPerEuro: number | null;
+  costPer100gProteinCents: string | null;
+  dietFlags: DietFlag[];
+  issueCount: number;
+}
+
+export interface RecipeListItem {
+  id: string;
+  name: string;
+  image: ImageLinks | null;
+  servings: number;
+  prepMinutes: number | null;
+  totalMinutes: number | null;
+  difficulty: number | null;
+  rating: number | null;
+  isFavorite: boolean;
+  lastCookedOn: string | null;
+  archived: boolean;
+  categories: NamedRef[];
+  metrics: RecipeMetrics | null;
+}
+
+export interface RecipeListResponse {
+  items: RecipeListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  strategy: CostStrategy;
+}
+
+export interface RecipeIngredient {
+  id: string;
+  position: number;
+  groupLabel: string | null;
+  rawText: string;
+  foodId: string | null;
+  foodName: string | null;
+  amount: number | null;
+  unit: UnitCode | null;
+  preparation: string | null;
+  optional: boolean;
+}
+
+export interface Measure {
+  value: string | null;
+  complete: boolean;
+}
+
+export interface CalcIssue {
+  ingredientId: string;
+  type: string;
+  blocking: boolean;
+  message: string;
+  nutrient?: NutrientCode;
+}
+
+export interface PriceBasis {
+  requested: CostStrategy;
+  applied: CostStrategy;
+  fellBack: boolean;
+  observedOn: string | null;
+  quality: 'current' | 'estimated' | 'historical';
+  isOffer: boolean;
+}
+
+export interface Breakdown {
+  costCents: Measure;
+  nutrients: Record<NutrientCode, Measure>;
+}
+
+export interface CalcIngredientResult {
+  id: string;
+  name: string | null;
+  optional: boolean;
+  counted: boolean;
+  baseAmount: string | null;
+  baseUnit: 'g' | 'ml' | null;
+  costCents: string | null;
+  unitPriceCentsPerK: string | null;
+  priceBasis: PriceBasis | null;
+  nutrients: Record<string, string>;
+  issues: CalcIssue[];
+}
+
+export interface CalcResult {
+  scale: string;
+  servings: string;
+  totals: Breakdown;
+  perServing: Breakdown;
+  perMember?: ({ memberId: string; factor: string } & Breakdown)[];
+  derived: { proteinPerEuro: string | null; costPer100gProteinCents: string | null };
+  completeness: { cost: boolean; nutrition: boolean; requiredNutrition: boolean };
+  dietFlags: DietFlag[];
+  issues: CalcIssue[];
+  ingredients: CalcIngredientResult[];
+}
+
+export interface CalcResponse extends CalcResult {
+  recipeId?: string;
+  strategy: CostStrategy;
+  asOf: string;
+  memberNames?: Record<string, string>;
+}
+
+export interface RecipeDetail {
+  id: string;
+  name: string;
+  description: string | null;
+  image: ImageLinks | null;
+  servings: number;
+  prepMinutes: number | null;
+  totalMinutes: number | null;
+  difficulty: number | null;
+  rating: number | null;
+  isFavorite: boolean;
+  notes: string | null;
+  sourceUrl: string | null;
+  lastCookedOn: string | null;
+  cookedCount: number;
+  archived: boolean;
+  categories: NamedRef[];
+  tags: string[];
+  ingredients: RecipeIngredient[];
+  steps: { position: number; text: string }[];
+  metrics: RecipeMetrics | null;
+  calculation: CalcResult | null;
+}
+
+export interface Candidate {
+  foodId: string;
+  name: string;
+  baseUnit: 'g' | 'ml';
+  score: number;
+  matchedAlias: string | null;
+}
+
+export interface ParsedLine {
+  index: number;
+  kind: 'ingredient' | 'heading' | 'empty';
+  raw: string;
+  amount: number | null;
+  amountRange: [number, number] | null;
+  unit: UnitCode | null;
+  unitInferred: boolean;
+  name: string;
+  preparation: string | null;
+  optional: boolean;
+  approximate: boolean;
+  parts: string[];
+  warnings: string[];
+  candidates: Candidate[];
+  selectedFoodId: string | null;
+}

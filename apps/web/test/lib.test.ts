@@ -8,6 +8,7 @@ import {
   inputNumber,
   minutes,
   parseNumber,
+  prettyIssue,
   qty,
   withUnit,
 } from '../src/lib/format';
@@ -160,5 +161,15 @@ describe('Zahleneingabe', () => {
     expect(inputNumber(1.5)).toBe('1,5');
     expect(inputNumber('250')).toBe('250');
     expect(inputNumber(null)).toBe('');
+  });
+});
+
+describe('prettyIssue', () => {
+  it('ersetzt Nährwert-Codes durch deutsche Namen', () => {
+    expect(prettyIssue('Bei „Quark“ fehlt der Nährwert sat_fat.')).toBe(
+      'Bei „Quark“ fehlt der Nährwert gesättigte Fettsäuren.',
+    );
+    expect(prettyIssue('fat und fiber')).toBe('Fett und Ballaststoffe');
+    expect(prettyIssue('Fettreich bleibt')).toBe('Fettreich bleibt');
   });
 });

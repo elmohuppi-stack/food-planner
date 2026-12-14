@@ -83,6 +83,14 @@ export const listRecipesQuerySchema = z.object({
 });
 export type ListRecipesQuery = z.input<typeof listRecipesQuerySchema>;
 
+/** Body für POST /recipes/preview: Live-Kennzahlen eines noch nicht gespeicherten Rezepts. */
+export const previewBodySchema = z.object({
+  servings: z.number().gt(0).max(999),
+  strategy: z.enum(COST_STRATEGIES).optional(),
+  ingredients: z.array(recipeIngredientInputSchema).max(200).default([]),
+});
+export type PreviewBody = z.input<typeof previewBodySchema>;
+
 export const calculateQuerySchema = z.object({
   /** Zielportionen als Zahl oder „household“ (= Summe der Portionsfaktoren aktiver Mitglieder) */
   servings: z.union([z.literal('household'), z.coerce.number().gt(0).max(999)]).optional(),

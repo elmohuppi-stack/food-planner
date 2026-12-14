@@ -72,3 +72,20 @@ export function inputNumber(value: number | string | null | undefined): string {
   if (value === null || value === undefined) return '';
   return String(value).replace('.', ',');
 }
+
+const CODE_RE = /\b(energy_kcal|protein|carbs|fat|sat_fat|fiber|sugar|salt)\b/g;
+const NAMES: Record<string, string> = {
+  energy_kcal: 'Kalorien',
+  protein: 'Eiweiß',
+  carbs: 'Kohlenhydrate',
+  fat: 'Fett',
+  sat_fat: 'gesättigte Fettsäuren',
+  fiber: 'Ballaststoffe',
+  sugar: 'Zucker',
+  salt: 'Salz',
+};
+
+/** Ersetzt technische Nährwert-Codes in Meldungen der Berechnung durch deutsche Namen. */
+export function prettyIssue(message: string): string {
+  return message.replace(CODE_RE, (c) => NAMES[c] ?? c);
+}
