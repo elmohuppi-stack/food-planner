@@ -16,6 +16,7 @@ pnpm install
 cp .env.example .env
 pnpm db:up
 pnpm db:migrate
+pnpm --filter @myfood/api create-user --email du@example.com --name "Dein Name"
 pnpm dev
 ```
 
@@ -33,6 +34,9 @@ pnpm dev
 | `pnpm build`     | Produktions-Build aller Pakete          |
 | `pnpm db:up`     | Postgres 17 für die Entwicklung starten |
 | `pnpm db:down`   | Postgres stoppen (Daten bleiben)        |
+
+Das Passwort fragt `create-user` verdeckt ab (für Skripte: Umgebungsvariable `MYFOOD_PASSWORD`).
+Eine öffentliche Registrierung gibt es nicht.
 
 `pnpm test` braucht eine laufende Datenbank (`pnpm db:up`): Die Datenbanktests legen
 automatisch die Datenbank `myfood_test` an und wenden die Migrationen darauf an.

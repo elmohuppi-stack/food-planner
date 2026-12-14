@@ -1,10 +1,23 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createDb } from './db/client.js';
 
 const config = loadConfig();
-const app = buildApp(config);
+const { db, sql } = createDb(config.DATABASE_URL);
+const app = await buildApp({ config, db });
 
-app.listen({ host: config.API_HOST, port: config.API_PORT }).catch((err) => {
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    void app
+      .close()
+      .then(() => sql.end())
+      .finally(() => process.exit(0));
+  });
+}
+
+try {
+  await app.listen({ host: config.API_HOST, port: config.API_PORT });
+} catch (err) {
   app.log.error(err);
   process.exit(1);
-});
+}

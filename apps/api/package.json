@@ -9,11 +9,15 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
+    "create-user": "tsx --env-file-if-exists=../../.env src/cli/create-user.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/rate-limit": "^11.3.0",
     "@myfood/calc": "workspace:*",
     "@myfood/shared": "workspace:*",
+    "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",
     "postgres": "^4.3.0",
