@@ -10,5 +10,6 @@ export default defineConfig({
       alias: { $lib: 'src/lib' },
     }),
   ],
-  server: { proxy: { '/api': 'http://127.0.0.1:3000' } },
+  // API_PROXY_TARGET: der E2E-Test startet eine eigene API auf einem anderen Port
+  server: { proxy: { '/api': process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3000' } },
 });

@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/dist
+**/build
+.svelte-kit
+.env
+.env.*
+!.env.example
+data
+coverage
+.git
+docs
+**/test
+e2e

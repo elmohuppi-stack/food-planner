@@ -9,3 +9,7 @@ build/
 *.log
 coverage/
 data/
+!.env.production.example
+backups/
+test-results/
+playwright-report/

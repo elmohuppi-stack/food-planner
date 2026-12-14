@@ -32,6 +32,7 @@ pnpm dev
 | `pnpm typecheck` | TypeScript- und Svelte-Prüfung          |
 | `pnpm lint`      | ESLint                                  |
 | `pnpm build`     | Produktions-Build aller Pakete          |
+| `pnpm test:e2e`  | Abnahmefluss im Browser (Playwright)    |
 | `pnpm db:up`     | Postgres 17 für die Entwicklung starten |
 | `pnpm db:down`   | Postgres stoppen (Daten bleiben)        |
 
@@ -40,6 +41,10 @@ Eine öffentliche Registrierung gibt es nicht.
 
 `pnpm test` braucht eine laufende Datenbank (`pnpm db:up`): Die Datenbanktests legen
 automatisch die Datenbank `myfood_test` an und wenden die Migrationen darauf an.
+
+## Produktion
+
+Docker Compose, HTTPS, Backups und Updates: [docs/betrieb.md](docs/betrieb.md).
 
 ## Struktur
 

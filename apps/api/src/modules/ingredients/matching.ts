@@ -85,6 +85,9 @@ export async function findCandidates(
 export function autoSelect(candidates: FoodCandidate[]): string | null {
   const [best, second] = candidates;
   if (!best || best.score < AUTO_SELECT_SCORE) return null;
-  if (second && best.score - second.score < AUTO_SELECT_GAP) return null;
+  // Ein exakter Name oder Alias gewinnt, solange kein zweiter ebenso exakt passt
+  if (best.score >= 1) return second && second.score >= 1 ? null : best.foodId;
+  // kleine Toleranz, damit 1,0 − 0,9 nicht an Gleitkommafehlern scheitert
+  if (second && best.score - second.score < AUTO_SELECT_GAP - 1e-9) return null;
   return best.foodId;
 }
