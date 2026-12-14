@@ -51,3 +51,24 @@ export function minutes(total: number | null | undefined): string {
   const m = total % 60;
   return m === 0 ? `${h} Std.` : `${h} Std. ${m} min`;
 }
+
+/** Liest eine Zahl in deutscher oder englischer Schreibweise („1,5“, „1.5“, „1.234,5“); sonst null. */
+export function parseNumber(text: string): number | null {
+  let t = text.trim().replace(/\s/g, '');
+  if (t === '') return null;
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
+  return Number(t);
+}
+
+/** Euro-Eingabe („1,29“) → ganze Cent; ungültig → null. */
+export function eurosToCents(text: string): number | null {
+  const n = parseNumber(text);
+  return n === null || n < 0 ? null : Math.round(n * 100);
+}
+
+/** Zahl für ein Eingabefeld (deutsche Schreibweise, ohne Tausenderpunkt). */
+export function inputNumber(value: number | string | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  return String(value).replace('.', ',');
+}

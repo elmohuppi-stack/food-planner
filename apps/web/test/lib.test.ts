@@ -1,6 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError, buildUrl, messageOf, setUnauthorizedHandler } from '../src/lib/api/client';
-import { date, euro, fixed, minutes, qty, withUnit } from '../src/lib/format';
+import {
+  date,
+  eurosToCents,
+  euro,
+  fixed,
+  inputNumber,
+  minutes,
+  parseNumber,
+  qty,
+  withUnit,
+} from '../src/lib/format';
 import { safeNext } from '../src/lib/safe-next';
 
 const json = (status: number, body?: unknown) =>
@@ -126,5 +136,29 @@ describe('safeNext', () => {
     ]) {
       expect(safeNext(bad), String(bad)).toBe('/');
     }
+  });
+});
+
+describe('Zahleneingabe', () => {
+  it('liest deutsche und englische Schreibweise', () => {
+    expect(parseNumber('1,5')).toBe(1.5);
+    expect(parseNumber('1.5')).toBe(1.5);
+    expect(parseNumber('1.234,5')).toBe(1234.5);
+    expect(parseNumber(' 12 ')).toBe(12);
+    expect(parseNumber('')).toBeNull();
+    expect(parseNumber('abc')).toBeNull();
+    expect(parseNumber('1,2,3')).toBeNull();
+  });
+  it('rechnet Euro in Cent', () => {
+    expect(eurosToCents('1,29')).toBe(129);
+    expect(eurosToCents('0,1')).toBe(10);
+    expect(eurosToCents('19,99')).toBe(1999);
+    expect(eurosToCents('-1')).toBeNull();
+    expect(eurosToCents('x')).toBeNull();
+  });
+  it('formatiert Eingabewerte', () => {
+    expect(inputNumber(1.5)).toBe('1,5');
+    expect(inputNumber('250')).toBe('250');
+    expect(inputNumber(null)).toBe('');
   });
 });

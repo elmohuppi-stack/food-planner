@@ -13,6 +13,7 @@ import type { FoodDataProvider } from './modules/food-data/provider.js';
 import { OpenFoodFactsProvider } from './modules/food-data/open-food-facts.js';
 import { registerIngredients } from './modules/ingredients/routes.js';
 import { ImageStore, MAX_UPLOAD_BYTES } from './modules/uploads/images.js';
+import { registerReference } from './modules/reference/routes.js';
 import { registerUploads } from './modules/uploads/routes.js';
 import { registerRecipes } from './modules/recipes/routes.js';
 import { registerProducts } from './modules/products/routes.js';
@@ -51,6 +52,7 @@ export async function buildApp({ config, db, foodData, imageStore }: AppDeps) {
   registerOriginCheck(app, config);
   registerAuth(app, { config, db });
   registerHousehold(app, { db });
+  registerReference(app, { db });
   registerFoods(app, { db });
   registerRecipes(app, { db });
   registerIngredients(app, { db });
