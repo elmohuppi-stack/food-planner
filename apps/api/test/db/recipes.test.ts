@@ -1004,3 +1004,56 @@ describe('POST /recipes/preview', () => {
     ).toBe(401);
   });
 });
+
+describe('GET /dashboard', () => {
+  it('zählt, mittelt und sortiert; unvollständige Rezepte mit Gründen', async () => {
+    const cheap = await makeFood({ name: 'Billig', nutrients: FULL, pricePerKg: 100 });
+    const dear = await makeFood({
+      name: 'Teuer',
+      nutrients: { ...FULL, protein: 30 },
+      pricePerKg: 1000,
+    });
+    const noPrice = await makeFood({ name: 'OhnePreis', nutrients: FULL });
+    await createRecipe({ name: 'A günstig', servings: 1, ingredients: [ing(cheap.id, 100)] });
+    await createRecipe({ name: 'B teuer', servings: 1, ingredients: [ing(dear.id, 100)] });
+    await createRecipe({ name: 'C lückenhaft', servings: 1, ingredients: [ing(noPrice.id, 100)] });
+    const gekocht = await createRecipe({ name: 'D gekocht', servings: 1, ingredients: [] });
+    await req('owner', 'POST', `/recipes/${gekocht.id}/cooked`, {});
+
+    const res = await req('owner', 'GET', '/dashboard');
+    expect(res.statusCode, res.body).toBe(200);
+    const d = res.json();
+    expect(d).toMatchObject({ strategy: 'last_purchase', recipeCount: 4 });
+    expect(d.cheapest.map((r: { name: string }) => r.name)).toEqual(['A günstig', 'B teuer']);
+    expect(Number(d.cheapest[0].costPerServingCents)).toBeCloseTo(10, 4);
+    expect(d.highestProtein[0].name).toBe('B teuer');
+    expect(d.averageCostPerServingCents).toBeCloseTo((10 + 100) / 2, 4);
+    expect(d.averageProteinPerServing).toBeCloseTo((10 + 30 + 10) / 3, 4);
+    expect(d.incompleteCount).toBe(2);
+    expect(d.incomplete.map((r: { name: string }) => r.name)).toContain('C lückenhaft');
+    const c = d.incomplete.find((r: { name: string }) => r.name === 'C lückenhaft');
+    expect(c.reasons).toEqual([{ code: 'PRICE_MISSING', count: 1 }]);
+    expect(d.recentlyCooked).toEqual([{ id: gekocht.id, name: 'D gekocht', lastCookedOn: TODAY }]);
+  });
+
+  it('leerer Haushalt, Strategie wählbar, archivierte zählen nicht, Haushalte getrennt', async () => {
+    const empty = (await req('owner', 'GET', '/dashboard')).json();
+    expect(empty).toMatchObject({
+      recipeCount: 0,
+      averageCostPerServingCents: null,
+      averageProteinPerServing: null,
+      cheapest: [],
+      incomplete: [],
+    });
+    const f = await makeFood({ name: 'X', nutrients: FULL, pricePerKg: 100 });
+    const r = await createRecipe({ servings: 1, ingredients: [ing(f.id, 100)] });
+    expect((await req('owner', 'GET', '/dashboard?strategy=cheapest')).json().strategy).toBe(
+      'cheapest',
+    );
+    expect((await req('fremd', 'GET', '/dashboard')).json().recipeCount).toBe(0);
+    await req('owner', 'DELETE', `/recipes/${r.id}`);
+    expect((await req('owner', 'GET', '/dashboard')).json().recipeCount).toBe(0);
+    expect((await req('owner', 'GET', '/dashboard?strategy=nope')).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/v1/dashboard' })).statusCode).toBe(401);
+  });
+});

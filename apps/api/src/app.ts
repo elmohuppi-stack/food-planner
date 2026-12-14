@@ -7,6 +7,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { AppError } from './errors.js';
 import { registerAuth } from './modules/auth/routes.js';
+import { registerDashboard } from './modules/dashboard/routes.js';
 import { registerExport } from './modules/export/routes.js';
 import { registerFoods } from './modules/foods/routes.js';
 import type { FoodDataProvider } from './modules/food-data/provider.js';
@@ -53,6 +54,7 @@ export async function buildApp({ config, db, foodData, imageStore }: AppDeps) {
   registerAuth(app, { config, db });
   registerHousehold(app, { db });
   registerReference(app, { db });
+  registerDashboard(app, { db });
   registerFoods(app, { db });
   registerRecipes(app, { db });
   registerIngredients(app, { db });

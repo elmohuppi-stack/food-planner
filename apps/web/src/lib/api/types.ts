@@ -327,3 +327,42 @@ export interface ParsedLine {
   candidates: Candidate[];
   selectedFoodId: string | null;
 }
+
+// ---------------------------------------------------------------- Dashboard
+
+export interface DashboardRecipe {
+  id: string;
+  name: string;
+  costPerServingCents: string | null;
+  kcal: number | null;
+  protein: number | null;
+  proteinPerEuro: number | null;
+  lastCookedOn: string | null;
+}
+
+export interface DashboardData {
+  strategy: CostStrategy;
+  recipeCount: number;
+  completeCount: number;
+  averageCostPerServingCents: number | null;
+  averageProteinPerServing: number | null;
+  cheapest: DashboardRecipe[];
+  highestProtein: DashboardRecipe[];
+  incomplete: { id: string; name: string; reasons: { code: string; count: number }[] }[];
+  incompleteCount: number;
+  recentlyCooked: { id: string; name: string; lastCookedOn: string | null }[];
+}
+
+export const REASON_LABELS: Record<string, string> = {
+  PRICE_MISSING: 'Preis fehlt',
+  NUTRIENT_MISSING: 'Nährwerte fehlen',
+  UNASSIGNED_FOOD: 'Zutat nicht zugeordnet',
+  UNCONVERTIBLE: 'Einheit nicht umrechenbar',
+  INVALID_AMOUNT: 'Menge ungültig',
+};
+
+export interface Household {
+  id: string;
+  name: string;
+  defaultCostStrategy: CostStrategy;
+}
