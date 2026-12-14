@@ -26,6 +26,7 @@ import {
 } from '../../db/schema/index.js';
 import { AppError, forbidden, notFound } from '../../errors.js';
 import { parse } from '../../plugins/validate.js';
+import { recomputeForFoods } from '../metrics/compute.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const requiredList = sql.raw(REQUIRED_NUTRIENT_CODES.map((c) => `'${c}'`).join(', '));
@@ -302,6 +303,7 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
         updatedAt: sql`now()`,
       })
       .where(eq(foods.id, food.id));
+    await recomputeForFoods(db, hid(req), [food.id]);
     return detail(req, food.id);
   });
 
@@ -382,6 +384,7 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
         );
       }
     });
+    await recomputeForFoods(db, hid(req), [food.id]);
     return detail(req, food.id);
   });
 
@@ -405,6 +408,7 @@ export function registerFoods(app: FastifyInstance, { db }: { db: Db }) {
         );
       }
     });
+    await recomputeForFoods(db, hid(req), [food.id]);
     return (await detail(req, food.id)).conversions;
   });
 

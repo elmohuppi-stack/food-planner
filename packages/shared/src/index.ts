@@ -11,3 +11,4 @@ export * from './auth.js';
 export * from './household.js';
 export * from './foods.js';
 export * from './products.js';
+export * from './recipes.js';

@@ -9,6 +9,7 @@ import { registerAuth } from './modules/auth/routes.js';
 import { registerFoods } from './modules/foods/routes.js';
 import type { FoodDataProvider } from './modules/food-data/provider.js';
 import { OpenFoodFactsProvider } from './modules/food-data/open-food-facts.js';
+import { registerRecipes } from './modules/recipes/routes.js';
 import { registerProducts } from './modules/products/routes.js';
 import { registerHousehold } from './modules/household/routes.js';
 import { registerErrorHandling } from './plugins/error-handler.js';
@@ -43,6 +44,7 @@ export async function buildApp({ config, db, foodData }: AppDeps) {
   registerAuth(app, { config, db });
   registerHousehold(app, { db });
   registerFoods(app, { db });
+  registerRecipes(app, { db });
   registerProducts(app, {
     db,
     foodData:

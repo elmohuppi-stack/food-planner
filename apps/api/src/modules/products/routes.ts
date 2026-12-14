@@ -19,6 +19,7 @@ import {
 } from '../../db/schema/index.js';
 import { AppError, forbidden, notFound } from '../../errors.js';
 import { parse } from '../../plugins/validate.js';
+import { recomputeForFoods } from '../metrics/compute.js';
 import { ProviderError, type FoodDataProvider } from '../food-data/provider.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -285,6 +286,8 @@ export function registerProducts(app: FastifyInstance, { db, foodData }: Deps) {
         updatedAt: sql`now()`,
       })
       .where(eq(foodProducts.id, product.id));
+    // Wechselt das Produkt das Lebensmittel, ändern sich die Preise beider Lebensmittel
+    await recomputeForFoods(db, hid(req), [product.foodId, ...(body.foodId ? [body.foodId] : [])]);
     return withNutrients(product.id);
   });
 
@@ -371,6 +374,7 @@ export function registerProducts(app: FastifyInstance, { db, foodData }: Deps) {
         isOffer: body.isOffer,
       })
       .returning({ id: productPrices.id });
+    await recomputeForFoods(db, hid(req), [product.foodId]);
     const [price] = await db
       .select(priceRow)
       .from(productPrices)
