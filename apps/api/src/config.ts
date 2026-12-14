@@ -22,6 +22,8 @@ const schema = z.object({
     .transform((v) => v === 'true'),
   /** Zusätzlich erlaubte Origins für schreibende Anfragen, kommagetrennt (z. B. https://myfood.example) */
   ALLOWED_ORIGINS: z.string().default('').transform(csv),
+  /** Ordner für hochgeladene Bilder (in Docker ein Volume; relativ zum Startordner der API) */
+  UPLOAD_DIR: z.string().default('./data/uploads'),
   /** Open Food Facts (Produktabfrage per EAN); Adresse nur für Tests/Spiegel ändern */
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
   OFF_USER_AGENT: z.string().default('MyFood-SelfHosted/0.1'),

@@ -26,6 +26,7 @@ import {
 } from '../../db/schema/index.js';
 import { AppError, forbidden, notFound } from '../../errors.js';
 import { parse } from '../../plugins/validate.js';
+import { imageLinks } from '../uploads/routes.js';
 import { loadCalcRecipes } from '../metrics/load.js';
 import {
   ensureFreshMetrics,
@@ -265,7 +266,7 @@ export function registerRecipes(app: FastifyInstance, { db }: { db: Db }) {
       id: r.id,
       name: r.name,
       description: r.description,
-      imagePath: r.imagePath,
+      image: imageLinks(r.id, r.imagePath),
       servings: Number(r.servings),
       prepMinutes: r.prepMinutes,
       totalMinutes: r.totalMinutes,
@@ -412,7 +413,7 @@ export function registerRecipes(app: FastifyInstance, { db }: { db: Db }) {
       items: rows.map(({ recipe: r, metrics }) => ({
         id: r.id,
         name: r.name,
-        imagePath: r.imagePath,
+        image: imageLinks(r.id, r.imagePath),
         servings: Number(r.servings),
         prepMinutes: r.prepMinutes,
         totalMinutes: r.totalMinutes,
