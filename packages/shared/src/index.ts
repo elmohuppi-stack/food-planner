@@ -13,3 +13,4 @@ export * from './foods.js';
 export * from './products.js';
 export * from './recipes.js';
 export * from './ingredient-parser.js';
+export * from './recipe-text.js';

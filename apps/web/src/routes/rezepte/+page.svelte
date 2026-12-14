@@ -68,7 +68,7 @@
       <h1>Kochbuch</h1>
       <p>{list.total} {list.total === 1 ? 'Rezept' : 'Rezepte'} · Preise nach: {strategyName}</p>
     </div>
-    {#if canWrite}<a class="btn btn-primary" href="/rezepte/neu">+ Neues Rezept</a>{/if}
+    {#if canWrite}<div class="row"><a class="btn" href="/rezepte/import">Text importieren</a><a class="btn btn-primary" href="/rezepte/neu">+ Neues Rezept</a></div>{/if}
   </header>
 
   <section class="card stack" aria-label="Suche und Filter">

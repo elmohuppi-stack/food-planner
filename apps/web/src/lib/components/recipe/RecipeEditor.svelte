@@ -1,6 +1,7 @@
 <script lang="ts">
   import { beforeNavigate, goto } from '$app/navigation';
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import type { SplitRecipe } from '@myfood/shared';
   import { api, ApiError, messageOf } from '$lib/api/client';
   import type {
     CalcResponse,
@@ -25,13 +26,18 @@
   import { UNITS, UNIT_CODES } from '@myfood/shared';
   import LivePanel from './LivePanel.svelte';
 
-  let { recipe, reference }: { recipe: RecipeDetail | null; reference: ReferenceData } = $props();
+  let {
+    recipe,
+    reference,
+    draft = null,
+  }: { recipe: RecipeDetail | null; reference: ReferenceData; draft?: SplitRecipe | null } = $props();
 
   // ------------------------------------------------------------ Zustand
   const r0 = untrack(() => recipe);
-  let name = $state(r0?.name ?? '');
+  const d0 = untrack(() => draft);
+  let name = $state(r0?.name ?? d0?.title ?? '');
   let description = $state(r0?.description ?? '');
-  let servings = $state(inputNumber(r0?.servings ?? 4));
+  let servings = $state(inputNumber(r0?.servings ?? d0?.servings ?? 4));
   let prepMinutes = $state(r0?.prepMinutes?.toString() ?? '');
   let totalMinutes = $state(r0?.totalMinutes?.toString() ?? '');
   let difficulty = $state(r0?.difficulty?.toString() ?? '');
@@ -42,7 +48,10 @@
   let tags = $state<string[]>(r0?.tags ?? []);
   let tagInput = $state('');
   let steps = $state<{ key: number; text: string }[]>(
-    (r0?.steps ?? []).map((s, i) => ({ key: i + 1, text: s.text })),
+    (r0?.steps ?? (d0?.steps ?? []).map((text) => ({ text }))).map((s, i) => ({
+      key: i + 1,
+      text: s.text,
+    })),
   );
   let stepKey = untrack(() => steps.length + 1);
   let rows = $state<IngredientRow[]>(
@@ -61,7 +70,7 @@
       confirmed: i.foodId !== null,
     })),
   );
-  let pasteText = $state('');
+  let pasteText = $state(d0?.ingredients.join('\n') ?? '');
   let pendingImage = $state<File | null>(null);
   let removeImage = $state(false);
 
@@ -113,6 +122,10 @@
       parsing = false;
     }
   }
+
+  onMount(() => {
+    if (d0 && d0.ingredients.length > 0) void parseLines();
+  });
 
   const sure = $derived(rows.filter((r) => matchStatus(r) === 'sure').length);
   const open = $derived(rows.filter((r) => ['check', 'unknown'].includes(matchStatus(r))).length);
