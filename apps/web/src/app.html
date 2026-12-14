@@ -3,7 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#2f6b4f" />
+    <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+    <link rel="icon" href="%sveltekit.assets%/icon.svg" type="image/svg+xml" />
     <title>MyFood</title>
+    <script>
+      // Gewähltes Design vor dem ersten Zeichnen setzen (kein Aufblitzen)
+      try {
+        var t = localStorage.getItem('myfood-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
     %sveltekit.head%
   </head>
   <body>

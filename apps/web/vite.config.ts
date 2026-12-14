@@ -7,6 +7,7 @@ export default defineConfig({
     sveltekit({
       // SPA-Modus: alle Routen fallen auf index.html zurück, die API läuft getrennt unter /api.
       adapter: adapter({ fallback: 'index.html' }),
+      alias: { $lib: 'src/lib' },
     }),
   ],
   server: { proxy: { '/api': 'http://127.0.0.1:3000' } },

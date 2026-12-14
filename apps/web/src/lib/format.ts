@@ -1,0 +1,53 @@
+import { formatEuroFromCents, formatNumber, formatQuantity } from '@myfood/calc';
+
+/** Euro aus Cent (String oder Zahl). Unbekannt → „–“, unvollständig → „≥ 1,29 €“. */
+export function euro(cents: string | number | null | undefined, complete = true): string {
+  if (cents === null || cents === undefined) return '–';
+  return `${complete ? '' : '≥ '}${formatEuroFromCents(cents)}`;
+}
+
+/** Zahl mit höchstens `places` Nachkommastellen; unbekannt → „–“. */
+export function qty(value: string | number | null | undefined, places = 1): string {
+  if (value === null || value === undefined) return '–';
+  return formatQuantity(value, places);
+}
+
+/** Zahl mit fester Nachkommastellenzahl. */
+export function fixed(value: string | number | null | undefined, places = 2): string {
+  if (value === null || value === undefined) return '–';
+  return formatNumber(value, places);
+}
+
+/** Nährwert: „520 kcal“, bei Mindestwert „≥ 520 kcal“, unbekannt „–“. */
+export function withUnit(
+  value: string | number | null | undefined,
+  unit: string,
+  complete = true,
+  places = 0,
+): string {
+  if (value === null || value === undefined) return '–';
+  return `${complete ? '' : '≥ '}${formatQuantity(value, places)} ${unit}`;
+}
+
+const dateFmt = new Intl.DateTimeFormat('de-DE', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+/** „2026-12-01“ → „01.12.2026“ (ohne Zeitzonenverschiebung) */
+export function date(iso: string | null | undefined): string {
+  if (!iso) return '–';
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  return dateFmt.format(new Date(y, m - 1, d));
+}
+
+/** „45 min“, „1 Std. 15 min“ */
+export function minutes(total: number | null | undefined): string {
+  if (total === null || total === undefined) return '–';
+  if (total < 60) return `${total} min`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m === 0 ? `${h} Std.` : `${h} Std. ${m} min`;
+}

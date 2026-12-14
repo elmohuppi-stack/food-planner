@@ -13,6 +13,9 @@ export default defineConfig({
         },
       },
       {
+        test: { name: 'web', root: 'apps/web', include: ['test/**/*.test.ts'] },
+      },
+      {
         // Braucht eine laufende Postgres-Instanz (pnpm db:up)
         test: {
           name: 'api-db',
