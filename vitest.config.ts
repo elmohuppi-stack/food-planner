@@ -2,7 +2,28 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    projects: ['packages/*', 'apps/api'],
+    projects: [
+      'packages/*',
+      {
+        test: {
+          name: 'api',
+          root: 'apps/api',
+          include: ['test/**/*.test.ts'],
+          exclude: ['test/db/**'],
+        },
+      },
+      {
+        // Braucht eine laufende Postgres-Instanz (pnpm db:up)
+        test: {
+          name: 'api-db',
+          root: 'apps/api',
+          include: ['test/db/**/*.test.ts'],
+          globalSetup: ['./test/db/global-setup.ts'],
+          fileParallelism: false,
+          testTimeout: 15_000,
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['packages/calc/src/**/*.ts'],

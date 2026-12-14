@@ -15,6 +15,7 @@ Konzept und Plan: [docs/implementation-plan.md](docs/implementation-plan.md)
 pnpm install
 cp .env.example .env
 pnpm db:up
+pnpm db:migrate
 pnpm dev
 ```
 
@@ -32,6 +33,9 @@ pnpm dev
 | `pnpm build`     | Produktions-Build aller Pakete          |
 | `pnpm db:up`     | Postgres 17 für die Entwicklung starten |
 | `pnpm db:down`   | Postgres stoppen (Daten bleiben)        |
+
+`pnpm test` braucht eine laufende Datenbank (`pnpm db:up`): Die Datenbanktests legen
+automatisch die Datenbank `myfood_test` an und wenden die Migrationen darauf an.
 
 ## Struktur
 
