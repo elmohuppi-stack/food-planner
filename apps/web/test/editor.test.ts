@@ -8,6 +8,7 @@ import {
   type IngredientRow,
 } from '../src/lib/ingredient-rows';
 import { move } from '../src/lib/list';
+import { numberParam, withParams } from '../src/lib/url-state';
 import type { ParsedLine } from '../src/lib/api/types';
 
 const line = (over: Partial<ParsedLine>): ParsedLine => ({
@@ -153,5 +154,31 @@ describe('toPayload', () => {
       error: expect.any(String),
     });
     expect(toPayload(emptyRow())).toEqual({ error: 'Die Zeile ist leer.' });
+  });
+});
+
+describe('withParams', () => {
+  it('setzt, ändert und entfernt Parameter', () => {
+    expect(withParams('', { q: 'Quark' })).toBe('?q=Quark');
+    expect(withParams('?q=Quark&diet=vegan', { diet: '' })).toBe('?q=Quark');
+    expect(withParams('?q=Quark', { favorit: true, q: null })).toBe('?favorit=1');
+    expect(withParams('?favorit=1', { favorit: false })).toBe('');
+  });
+  it('springt bei Filteränderung auf Seite 1, außer beim Blättern', () => {
+    expect(withParams('?seite=3&q=a', { q: 'b' })).toBe('?q=b');
+    expect(withParams('?q=a', { seite: 3 })).toBe('?q=a&seite=3');
+    expect(withParams('?q=a&seite=3', { seite: 1 })).toBe('?q=a');
+  });
+});
+
+describe('numberParam', () => {
+  it('liest nichtnegative Zahlen, sonst undefined', () => {
+    const p = new URLSearchParams('a=1,5&b=x&c=&d=-2&e=0');
+    expect(numberParam(p, 'a')).toBe(1.5);
+    expect(numberParam(p, 'b')).toBeUndefined();
+    expect(numberParam(p, 'c')).toBeUndefined();
+    expect(numberParam(p, 'd')).toBeUndefined();
+    expect(numberParam(p, 'e')).toBe(0);
+    expect(numberParam(p, 'zzz')).toBeUndefined();
   });
 });
