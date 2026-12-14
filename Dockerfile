@@ -15,6 +15,9 @@ COPY packages/shared/package.json packages/shared/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 
 FROM deps AS build
+# Name und E-Mail für die Datenschutzseite (nur Beschriftung, keine Anschrift)
+ARG VITE_LEGAL_NAME=
+ARG VITE_LEGAL_EMAIL=
 COPY . .
 RUN pnpm --filter @myfood/web build
 
@@ -31,7 +34,7 @@ USER node
 WORKDIR /app/apps/api
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=3s --start-period=20s --retries=5 \
-  CMD node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:3000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["sh", "-c", "node_modules/.bin/tsx src/db/migrate.ts && exec node_modules/.bin/tsx src/server.ts"]
 
 # --- Web -----------------------------------------------------------------------------------

@@ -5,6 +5,9 @@ import type { ReferenceData } from '$lib/api/types';
 import { safeNext } from '$lib/safe-next';
 import type { LayoutLoad } from './$types';
 
+/** Ohne Anmeldung erreichbare Seiten (Datenschutz muss immer lesbar sein) */
+const PUBLIC_PATHS = ['/login', '/datenschutz'];
+
 export const ssr = false;
 export const prerender = false;
 
@@ -23,7 +26,7 @@ export const load: LayoutLoad = async ({ fetch, url }) => {
     return { me, reference };
   }
   if (res.status === 401) {
-    if (url.pathname !== '/login') {
+    if (!PUBLIC_PATHS.includes(url.pathname)) {
       redirect(307, `/login?next=${encodeURIComponent(url.pathname + url.search)}`);
     }
     return { me: null, reference: null };

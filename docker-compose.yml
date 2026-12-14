@@ -1,45 +1,48 @@
-# Produktionsbetrieb: Postgres, API und Nginx mit dem Frontend.
-# Start: cp .env.production.example .env.production, Werte setzen, dann
-#   docker compose --env-file .env.production up -d --build
-# TLS (Let's Encrypt) macht ein vorgeschalteter Reverse Proxy, siehe docs/betrieb.md.
+# MyFood auf dem Plattform-Server (nuernberg-16gb): gemeinsame Datenbank pg-shared, Host-nginx
+# davor. Regeln: platform/ARCHITEKTUR.md (Servicenamen mit Slug, apps-net nur für die API,
+# Ports nur auf 127.0.0.1, mem_limit, eigener Healthcheck, kein eigener Postgres).
+# Portblock 3171/3172. Für Betrieb ohne diese Plattform: docker-compose.standalone.yml.
 services:
-  db:
-    image: postgres:17
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-myfood}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt}
-      POSTGRES_DB: ${POSTGRES_DB:-myfood}
-    volumes:
-      - myfood-pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-myfood} -d ${POSTGRES_DB:-myfood}']
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  api:
+  myfood-api:
     build: { context: ., target: api }
     restart: unless-stopped
-    depends_on:
-      db: { condition: service_healthy }
+    mem_limit: 512m
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-myfood}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-myfood}
+      DATABASE_URL: postgresql://${DB_USER:?DB_USER fehlt}:${DB_PASSWORD:?DB_PASSWORD fehlt}@pg-shared:5432/${DB_NAME:?DB_NAME fehlt}
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET fehlt (mindestens 32 Zeichen)}
       TRUST_PROXY: 'true'
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS fehlt (z. B. https://myfood.elmarhepp.de)}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-    volumes:
-      - myfood-uploads:/data/uploads
-
-  web:
-    build: { context: ., target: web }
-    restart: unless-stopped
-    depends_on: [api]
     ports:
-      # Nur lokal erreichbar; der Reverse Proxy mit HTTPS spricht diesen Port an.
-      - '127.0.0.1:${WEB_PORT:-8080}:80'
+      - '127.0.0.1:${API_PORT:-3172}:3000'
+    volumes:
+      # Bind-Mount unter /var/www: so erfasst die nächtliche restic-Sicherung die Bilder mit
+      - ./data/uploads:/data/uploads
+    networks:
+      - default
+      - apps-net # nur die API spricht mit pg-shared
 
-volumes:
-  myfood-pgdata:
-  myfood-uploads:
+  myfood-web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_LEGAL_NAME: ${VITE_LEGAL_NAME:-}
+        VITE_LEGAL_EMAIL: ${VITE_LEGAL_EMAIL:-}
+    restart: unless-stopped
+    mem_limit: 64m
+    depends_on:
+      myfood-api: { condition: service_healthy }
+    ports:
+      - '127.0.0.1:${WEB_PORT:-3171}:80'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1/index.html || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # kein apps-net: das Frontend spricht nur mit der eigenen API
+
+networks:
+  apps-net:
+    external: true

@@ -1,6 +1,60 @@
 # Betrieb
 
-Anleitung für den Produktionsbetrieb mit Docker Compose: Postgres, API und Nginx mit dem Frontend.
+Zwei Wege: der **Plattform-Server** des Betreibers (gemeinsame Datenbank `pg-shared`, Host-nginx,
+`docker-compose.yml`, siehe nächster Abschnitt) und der **eigenständige Betrieb** mit eigenem
+Postgres (`docker-compose.standalone.yml`, ab „Voraussetzungen“; Befehle dort mit
+`-f docker-compose.standalone.yml`).
+
+## Plattform-Server (nuernberg-16gb)
+
+Regeln stehen in `platform/ARCHITEKTUR.md` und `platform/NEUE-APP.md`. Für MyFood gelten:
+Slug `myfood`, Domain `myfood.elmarhepp.de`, Portblock **3171/3172**, Verzeichnis `/var/www/myfood`,
+Datenbank `myfood` in `pg-shared`, API 512 MB, Frontend 64 MB. Bilder liegen per Bind-Mount in
+`/var/www/myfood/data/uploads` und sind damit in der nächtlichen `restic`-Sicherung; die Datenbank
+deckt der tägliche `pg_dumpall` ab.
+
+Einmalig auf dem Server (Passwörter nie in die Kommandozeile oder ein Log tippen):
+
+```bash
+# 1. Verzeichnis, Code
+ssh elmarhepp 'git clone https://github.com/elmohuppi-stack/food-planner.git /var/www/myfood'
+ssh elmarhepp 'mkdir -p /var/www/myfood/data/uploads && chown 1000:1000 /var/www/myfood/data/uploads'
+
+# 2. Datenbank und Rolle (ohne Superuser), siehe ARCHITEKTUR 4.1
+ssh elmarhepp 'DBPW=$(openssl rand -base64 24 | tr "+/" "-_"); \
+  docker exec pg-shared psql -U knora -d postgres \
+    -c "CREATE ROLE myfood LOGIN PASSWORD '"'"'$DBPW'"'"'" \
+    -c "CREATE DATABASE myfood OWNER myfood LOCALE_PROVIDER icu ICU_LOCALE '"'"'de-DE'"'"' TEMPLATE template0" \
+    -c "REVOKE CONNECT ON DATABASE myfood FROM PUBLIC" \
+    -c "GRANT CONNECT ON DATABASE myfood TO myfood"; \
+  install -m 600 /dev/null /var/www/myfood/.env; \
+  { sed "s|^DB_PASSWORD=.*|DB_PASSWORD=$DBPW|; s|^SESSION_SECRET=.*|SESSION_SECRET=$(openssl rand -hex 32)|" \
+      /var/www/myfood/.env.production.example; } > /var/www/myfood/.env'
+ssh elmarhepp 'docker exec pg-shared psql -U knora -d myfood -c "CREATE EXTENSION IF NOT EXISTS amcheck"'
+
+# 3. VITE_LEGAL_NAME und VITE_LEGAL_EMAIL in /var/www/myfood/.env eintragen (nur Name und E-Mail)
+# 4. Start (die API migriert beim Start; pg_trgm legt die Migration selbst an)
+ssh elmarhepp 'cd /var/www/myfood && docker compose up -d --build'
+# 5. Ersten Benutzer anlegen, bevor der Vhost live geht (Passwort wird verdeckt abgefragt)
+ssh -t elmarhepp 'cd /var/www/myfood && docker compose exec -it myfood-api node_modules/.bin/tsx src/cli/create-user.ts --email du@example.org --name "Name" --household "Familie"'
+# 6. Vhost und Zertifikat
+scp deploy/nginx-host-myfood.conf elmarhepp:/etc/nginx/sites-available/myfood.conf
+ssh elmarhepp 'ln -s /etc/nginx/sites-available/myfood.conf /etc/nginx/sites-enabled/ && nginx -t && systemctl reload nginx && certbot --nginx -d myfood.elmarhepp.de'
+```
+
+Danach nach jedem Update: `./deploy.sh main elmarhepp`.
+
+Prüfen: `curl -s https://myfood.elmarhepp.de/api/v1/health/ready`, `docker ps`, `free -h`, und die
+Alias-Kontrolle aus ARCHITEKTUR 6.1 (muss leer sein). Dieselbe Create-User-Zeile mit einer
+vorhandenen Adresse setzt das Passwort zurück und beendet alle Sitzungen.
+
+Rechtliches: Die App enthält keine Anschrift. Die Fußzeile verlinkt auf
+`https://elmarhepp.de/impressum` und `https://elmarhepp.de/datenschutz`; die App-eigene Seite
+`/datenschutz` beschreibt nur Konto, Inhalte, Browser-Speicher und die EAN-Abfrage bei Open Food Facts.
+
+## Eigenständiger Betrieb: Überblick
+
+Anleitung für den Betrieb mit Docker Compose: Postgres, API und Nginx mit dem Frontend.
 
 ## Voraussetzungen
 

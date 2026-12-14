@@ -2,7 +2,7 @@ import { MIN_PASSWORD_LENGTH } from '@myfood/shared';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { AppError } from '../../errors.js';
-import { households, users } from '../../db/schema/index.js';
+import { households, sessions, users } from '../../db/schema/index.js';
 import { hashPassword } from './password.js';
 
 export interface CreateUserInput {
@@ -54,4 +54,31 @@ export async function createUser(db: Db, input: CreateUserInput) {
       .returning({ id: users.id, email: users.email, householdId: users.householdId });
     return user!;
   });
+}
+
+/**
+ * Notbremse und Bootstrap in einem: Setzt das Passwort eines vorhandenen Benutzers neu und
+ * beendet alle seine Sitzungen. Gibt false zurück, wenn es die E-Mail-Adresse nicht gibt.
+ */
+export async function resetPassword(
+  db: Db,
+  emailInput: string,
+  password: string,
+): Promise<boolean> {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new AppError(
+      400,
+      'VALIDATION_ERROR',
+      `Das Passwort braucht mindestens ${MIN_PASSWORD_LENGTH} Zeichen.`,
+    );
+  }
+  const email = emailInput.trim().toLowerCase();
+  const [user] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+  if (!user) return false;
+  const passwordHash = await hashPassword(password);
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ passwordHash }).where(eq(users.id, user.id));
+    await tx.delete(sessions).where(eq(sessions.userId, user.id));
+  });
+  return true;
 }

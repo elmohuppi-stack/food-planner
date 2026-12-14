@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import { api, setUnauthorizedHandler } from '$lib/api/client';
   import Icon from '$lib/components/Icon.svelte';
+  import LegalLinks from '$lib/components/LegalLinks.svelte';
   import Toasts from '$lib/components/Toasts.svelte';
   import { theme } from '$lib/theme.svelte';
 
@@ -80,6 +81,7 @@
 
     <main class="main" id="inhalt">
       {@render children()}
+      <LegalLinks />
     </main>
 
     <nav class="tabbar" aria-label="Hauptnavigation (mobil)">

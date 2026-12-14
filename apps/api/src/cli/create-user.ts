@@ -3,12 +3,15 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { MIN_PASSWORD_LENGTH } from '@myfood/shared';
 import { createDb } from '../db/client.js';
-import { createUser } from '../modules/auth/users.js';
+import { createUser, resetPassword } from '../modules/auth/users.js';
 
 const USAGE = `Benutzer anlegen
 
   pnpm --filter @myfood/api create-user --email <adresse> [--name <anzeigename>]
       [--household <name> | --household-id <uuid>]
+
+Gibt es die E-Mail-Adresse schon, wird stattdessen das Passwort zurückgesetzt und alle Sitzungen
+des Benutzers werden beendet (Notbremse bei vergessenem Passwort).
 
 Das Passwort wird verdeckt abgefragt. Für Skripte: Umgebungsvariable MYFOOD_PASSWORD.
 Es gehört nie in die Kommandozeile (Shell-Verlauf).`;
@@ -64,6 +67,12 @@ async function main() {
   const password = await askPassword();
   const { db, sql } = createDb(url, { max: 1 });
   try {
+    if (await resetPassword(db, values.email, password)) {
+      console.log(
+        `Passwort von ${values.email.toLowerCase()} zurückgesetzt, alle Sitzungen beendet.`,
+      );
+      return;
+    }
     const user = await createUser(db, {
       email: values.email,
       password,

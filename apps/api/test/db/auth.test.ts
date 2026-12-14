@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { households, sessions, users } from '../../src/db/schema/index.js';
-import { createUser } from '../../src/modules/auth/users.js';
+import { createUser, resetPassword } from '../../src/modules/auth/users.js';
 import { SESSION_COOKIE } from '../../src/modules/auth/routes.js';
 import { openTestDb, testDatabaseUrls } from './test-db.js';
 
@@ -285,5 +285,30 @@ describe('createUser', () => {
     await expect(
       createUser(db, { email: EMAIL.toUpperCase(), password: 'ein langes passwort' }),
     ).rejects.toMatchObject({ code: 'EMAIL_TAKEN', statusCode: 409 });
+  });
+});
+
+describe('resetPassword', () => {
+  it('setzt das Passwort neu und beendet alle Sitzungen', async () => {
+    const a = await app();
+    const first = await login(a);
+    expect(first.statusCode).toBe(200);
+    const cookie = sessionCookie(first)!.value;
+
+    expect(await resetPassword(db, EMAIL.toUpperCase(), 'neues passwort lang')).toBe(true);
+
+    expect((await login(a)).statusCode).toBe(401);
+    expect((await login(a, EMAIL, 'neues passwort lang')).statusCode).toBe(200);
+    const me = await a.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      cookies: { [SESSION_COOKIE]: cookie },
+    });
+    expect(me.statusCode).toBe(401);
+  });
+
+  it('meldet unbekannte Adressen und zu kurze Passwörter', async () => {
+    expect(await resetPassword(db, 'niemand@example.test', 'ein langes passwort')).toBe(false);
+    await expect(resetPassword(db, EMAIL, 'kurz')).rejects.toThrow(/mindestens/);
   });
 });

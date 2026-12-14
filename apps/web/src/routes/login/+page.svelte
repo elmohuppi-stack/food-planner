@@ -2,6 +2,7 @@
   import { goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import { api, ApiError, messageOf } from '$lib/api/client';
+  import LegalLinks from '$lib/components/LegalLinks.svelte';
   import { safeNext } from '$lib/safe-next';
   import '$lib/styles/tokens.css';
   import '$lib/styles/base.css';
@@ -53,6 +54,7 @@
     </label>
     <button class="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Anmelden …' : 'Anmelden'}</button>
   </form>
+  <LegalLinks />
 </div>
 
 <style>
