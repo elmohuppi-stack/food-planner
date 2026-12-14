@@ -1,0 +1,41 @@
+# MyFood
+
+Persönliches Kochbuch und Ernährungs- und Einkaufsmanagement für einen Haushalt.
+Konzept und Plan: [docs/implementation-plan.md](docs/implementation-plan.md)
+
+## Voraussetzungen
+
+- Node.js 22 oder neuer
+- pnpm 11 (`corepack enable`)
+- Docker (für die Entwicklungsdatenbank)
+
+## Start
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm db:up
+pnpm dev
+```
+
+- API: http://127.0.0.1:3000/api/v1/health
+- Web: http://localhost:5173
+
+## Befehle
+
+| Befehl           | Zweck                                   |
+| ---------------- | --------------------------------------- |
+| `pnpm dev`       | API und Web im Entwicklungsmodus        |
+| `pnpm test`      | Alle Tests (Vitest)                     |
+| `pnpm typecheck` | TypeScript- und Svelte-Prüfung          |
+| `pnpm lint`      | ESLint                                  |
+| `pnpm build`     | Produktions-Build aller Pakete          |
+| `pnpm db:up`     | Postgres 17 für die Entwicklung starten |
+| `pnpm db:down`   | Postgres stoppen (Daten bleiben)        |
+
+## Struktur
+
+- `apps/api`: Fastify-Backend
+- `apps/web`: SvelteKit-Frontend (SPA)
+- `packages/calc`: reine Berechnungslogik für Kosten und Nährwerte, ohne I/O
+- `packages/shared`: gemeinsame Typen und Konstanten

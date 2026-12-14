@@ -1,0 +1,4 @@
+/** Basisdimensionen, in die jede Mengenangabe umgerechnet wird (siehe docs/implementation-plan.md, Kap. 4). */
+export type BaseUnit = 'g' | 'ml';
+
+export const BASE_UNITS: readonly BaseUnit[] = ['g', 'ml'];

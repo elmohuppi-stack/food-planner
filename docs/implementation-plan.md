@@ -25,22 +25,22 @@ Dazu kommen **Rezepteditor mit Zutaten-Parser** und **Haushaltseinstellungen** (
 
 ## 2. Technologie-Entscheidungen
 
-| Bereich | Entscheidung | Begründung |
-|---|---|---|
-| Sprache | TypeScript überall, `strict` | Gemeinsame Typen Frontend/Backend |
-| Monorepo | pnpm Workspaces | Einfach, schnell, keine Extra-Tools |
-| Frontend | SvelteKit (adapter-static, SPA-Modus) + Vite | Reaktive Neuberechnung, wenig Boilerplate, PWA-fähig |
-| Styling | Eigenes CSS mit Custom Properties (Design-Tokens) | Ruhiges Design ohne UI-Framework-Ballast |
-| Diagramme | Chart.js | Wie im SDD vorgesehen |
-| Backend | Node.js 22 LTS + Fastify 5 | Schnell, Schema-basiert, gute TS-Unterstützung |
-| Validierung | Zod (geteilte Schemas in `packages/shared`) | Eine Quelle für API-Verträge |
-| Datenbank | PostgreSQL 17 + Erweiterung `pg_trgm` | Unscharfe Suche für Zutatenzuordnung |
-| DB-Zugriff | Drizzle ORM + drizzle-kit Migrationen | Typsicher, SQL-nah, Migrationen versioniert |
-| Dezimalrechnung | `decimal.js` | Keine Float-Fehler bei Geld und Mengen |
-| Tests | Vitest (Unit + Integration), Playwright (E2E, wenige Kernflüsse) | |
-| Bilder | Upload auf Volume, Verkleinerung mit `sharp` | Keine Cloud-Abhängigkeit |
-| Auth | Session-Cookie (httpOnly, secure), Passwort-Hash mit argon2 | Privat, aber geschützt |
-| Betrieb | Docker Compose: `web` (Nginx + statisches Frontend), `api`, `db`; Backups via `pg_dump`-Cronjob | |
+| Bereich         | Entscheidung                                                                                    | Begründung                                           |
+| --------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Sprache         | TypeScript überall, `strict`                                                                    | Gemeinsame Typen Frontend/Backend                    |
+| Monorepo        | pnpm Workspaces                                                                                 | Einfach, schnell, keine Extra-Tools                  |
+| Frontend        | SvelteKit (adapter-static, SPA-Modus) + Vite                                                    | Reaktive Neuberechnung, wenig Boilerplate, PWA-fähig |
+| Styling         | Eigenes CSS mit Custom Properties (Design-Tokens)                                               | Ruhiges Design ohne UI-Framework-Ballast             |
+| Diagramme       | Chart.js                                                                                        | Wie im SDD vorgesehen                                |
+| Backend         | Node.js 22 LTS + Fastify 5                                                                      | Schnell, Schema-basiert, gute TS-Unterstützung       |
+| Validierung     | Zod (geteilte Schemas in `packages/shared`)                                                     | Eine Quelle für API-Verträge                         |
+| Datenbank       | PostgreSQL 17 + Erweiterung `pg_trgm`                                                           | Unscharfe Suche für Zutatenzuordnung                 |
+| DB-Zugriff      | Drizzle ORM + drizzle-kit Migrationen                                                           | Typsicher, SQL-nah, Migrationen versioniert          |
+| Dezimalrechnung | `decimal.js`                                                                                    | Keine Float-Fehler bei Geld und Mengen               |
+| Tests           | Vitest (Unit + Integration), Playwright (E2E, wenige Kernflüsse)                                |                                                      |
+| Bilder          | Upload auf Volume, Verkleinerung mit `sharp`                                                    | Keine Cloud-Abhängigkeit                             |
+| Auth            | Session-Cookie (httpOnly, secure), Passwort-Hash mit argon2                                     | Privat, aber geschützt                               |
+| Betrieb         | Docker Compose: `web` (Nginx + statisches Frontend), `api`, `db`; Backups via `pg_dump`-Cronjob |                                                      |
 
 **Bewusst nicht in Phase 1:** Hintergrundjob-Queue (stattdessen synchrone Neuberechnung), Redis, LLM-Provider (nur Interface vorbereitet), Mehrbenutzer-Rechte.
 
@@ -129,27 +129,27 @@ Das ist der fehleranfälligste Teil und wird zuerst gebaut.
 Jede Menge wird intern in eine von drei Basisdimensionen überführt:
 
 | Dimension | Basiseinheit |
-|---|---|
-| `mass` | g |
-| `volume` | ml |
-| `count` | Stück |
+| --------- | ------------ |
+| `mass`    | g            |
+| `volume`  | ml           |
+| `count`   | Stück        |
 
 ### 4.2 Einheitenkatalog (fest im Code, `packages/shared/units.ts`)
 
-| Code | Anzeige | Dimension | Faktor zur Basis | Art |
-|---|---|---|---|---|
-| `mg` | mg | mass | 0,001 | fest |
-| `g` | g | mass | 1 | fest |
-| `kg` | kg | mass | 1000 | fest |
-| `ml` | ml | volume | 1 | fest |
-| `cl` | cl | volume | 10 | fest |
-| `l` | l | volume | 1000 | fest |
-| `tl` | TL | volume | 5 | Haushaltsmaß |
-| `el` | EL | volume | 15 | Haushaltsmaß |
-| `tasse` | Tasse | volume | 150 | Haushaltsmaß |
-| `prise` | Prise | mass | 0,5 | Haushaltsmaß |
-| `stueck` | Stück | count | 1 | fest |
-| `bund`, `dose`, `packung`, `scheibe`, `zehe`, `becher`, `glas`, `handvoll` | … | — | — | **nur über lebensmittelspezifische Umrechnung** |
+| Code                                                                       | Anzeige | Dimension | Faktor zur Basis | Art                                             |
+| -------------------------------------------------------------------------- | ------- | --------- | ---------------- | ----------------------------------------------- |
+| `mg`                                                                       | mg      | mass      | 0,001            | fest                                            |
+| `g`                                                                        | g       | mass      | 1                | fest                                            |
+| `kg`                                                                       | kg      | mass      | 1000             | fest                                            |
+| `ml`                                                                       | ml      | volume    | 1                | fest                                            |
+| `cl`                                                                       | cl      | volume    | 10               | fest                                            |
+| `l`                                                                        | l       | volume    | 1000             | fest                                            |
+| `tl`                                                                       | TL      | volume    | 5                | Haushaltsmaß                                    |
+| `el`                                                                       | EL      | volume    | 15               | Haushaltsmaß                                    |
+| `tasse`                                                                    | Tasse   | volume    | 150              | Haushaltsmaß                                    |
+| `prise`                                                                    | Prise   | mass      | 0,5              | Haushaltsmaß                                    |
+| `stueck`                                                                   | Stück   | count     | 1                | fest                                            |
+| `bund`, `dose`, `packung`, `scheibe`, `zehe`, `becher`, `glas`, `handvoll` | …       | —         | —                | **nur über lebensmittelspezifische Umrechnung** |
 
 Aliase (für den Parser): `Gramm`, `gr.`, `Esslöffel`, `EL.`, `Teelöffel`, `Liter`, `Stk.`, `St.`, `Pck.`, `Pkg.`, `Knoblauchzehe` → `zehe` usw.
 
@@ -404,7 +404,7 @@ Alle Funktionen sind rein: Eingabe ist ein vollständig geladenes Objekt, Ausgab
 ```ts
 type RecipeCalcInput = {
   servings: Decimal;
-  targetServings: Decimal;           // für Portionsrechner
+  targetServings: Decimal; // für Portionsrechner
   costStrategy: CostStrategy;
   ingredients: Array<{
     id: string;
@@ -412,12 +412,19 @@ type RecipeCalcInput = {
     unit: UnitCode | null;
     optional: boolean;
     food: null | {
-      id: string; baseUnit: 'g' | 'ml'; densityGPerMl: Decimal | null;
+      id: string;
+      baseUnit: 'g' | 'ml';
+      densityGPerMl: Decimal | null;
       conversions: Record<UnitCode, Decimal>;
-      nutrients: Partial<Record<NutrientCode, Decimal>>;   // pro 100, beste Quelle
+      nutrients: Partial<Record<NutrientCode, Decimal>>; // pro 100, beste Quelle
       dietFlags: DietFlag[];
       referencePriceCentsPerK: Decimal | null;
-      prices: Array<{ unitPriceCentsPerK: Decimal; observedOn: string; kind: PriceKind; isOffer: boolean }>;
+      prices: Array<{
+        unitPriceCentsPerK: Decimal;
+        observedOn: string;
+        kind: PriceKind;
+        isOffer: boolean;
+      }>;
     };
   }>;
 };
@@ -503,52 +510,56 @@ Ganzer Rezepttext eingefügt → regelbasierte Trennung in Titel, Zutatenblock, 
 Präfix `/api/v1`. JSON, Zod-validiert, Fehlerformat `{ error: { code, message, details? } }`. Alle Endpunkte außer Login erfordern eine Session. Beträge in Cent als Strings mit Dezimalstellen, wenn nicht ganzzahlig.
 
 ### Auth & Haushalt
-| Methode | Pfad | Zweck |
-|---|---|---|
-| POST | `/auth/login` | Login, setzt Cookie |
-| POST | `/auth/logout` | |
-| GET | `/auth/me` | aktueller Benutzer + Haushalt |
-| GET / PATCH | `/household` | Name, Standard-Kostenstrategie |
-| GET / POST | `/household/members` | |
-| PATCH / DELETE | `/household/members/:id` | |
+
+| Methode        | Pfad                     | Zweck                          |
+| -------------- | ------------------------ | ------------------------------ |
+| POST           | `/auth/login`            | Login, setzt Cookie            |
+| POST           | `/auth/logout`           |                                |
+| GET            | `/auth/me`               | aktueller Benutzer + Haushalt  |
+| GET / PATCH    | `/household`             | Name, Standard-Kostenstrategie |
+| GET / POST     | `/household/members`     |                                |
+| PATCH / DELETE | `/household/members/:id` |                                |
 
 ### Lebensmittel
-| Methode | Pfad | Zweck |
-|---|---|---|
-| GET | `/foods?q=&category=&incomplete=&page=` | Liste/Suche; `incomplete=true` → fehlende Nährwerte/Preise/Umrechnungen |
-| GET | `/foods/search?q=` | Schnellsuche für Autocomplete (Trigram, Top 10) |
-| POST | `/foods` | anlegen |
-| GET / PATCH / DELETE | `/foods/:id` | Löschen nur ohne Rezeptverwendung |
-| PUT | `/foods/:id/nutrients` | manuelle Nährwerte (Quelle `manual`) |
-| GET / PUT | `/foods/:id/conversions` | Einheitenumrechnungen |
-| POST / DELETE | `/foods/:id/aliases` | |
-| GET | `/foods/:id/usage` | Rezepte, die das Lebensmittel nutzen |
+
+| Methode              | Pfad                                    | Zweck                                                                   |
+| -------------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| GET                  | `/foods?q=&category=&incomplete=&page=` | Liste/Suche; `incomplete=true` → fehlende Nährwerte/Preise/Umrechnungen |
+| GET                  | `/foods/search?q=`                      | Schnellsuche für Autocomplete (Trigram, Top 10)                         |
+| POST                 | `/foods`                                | anlegen                                                                 |
+| GET / PATCH / DELETE | `/foods/:id`                            | Löschen nur ohne Rezeptverwendung                                       |
+| PUT                  | `/foods/:id/nutrients`                  | manuelle Nährwerte (Quelle `manual`)                                    |
+| GET / PUT            | `/foods/:id/conversions`                | Einheitenumrechnungen                                                   |
+| POST / DELETE        | `/foods/:id/aliases`                    |                                                                         |
+| GET                  | `/foods/:id/usage`                      | Rezepte, die das Lebensmittel nutzen                                    |
 
 ### Produkte & Preise
-| Methode | Pfad | Zweck |
-|---|---|---|
-| GET | `/products?foodId=` | |
-| POST | `/products` | anlegen (optional mit EAN) |
-| GET | `/products/lookup?ean=` | Open-Food-Facts-Abfrage über `FoodDataProvider`, nicht speichernd |
-| PATCH / DELETE | `/products/:id` | |
-| GET | `/products/:id/prices` | Preishistorie |
-| POST | `/products/:id/prices` | Preis erfassen (nur anhängen) |
-| GET / POST | `/stores` | |
+
+| Methode        | Pfad                    | Zweck                                                             |
+| -------------- | ----------------------- | ----------------------------------------------------------------- |
+| GET            | `/products?foodId=`     |                                                                   |
+| POST           | `/products`             | anlegen (optional mit EAN)                                        |
+| GET            | `/products/lookup?ean=` | Open-Food-Facts-Abfrage über `FoodDataProvider`, nicht speichernd |
+| PATCH / DELETE | `/products/:id`         |                                                                   |
+| GET            | `/products/:id/prices`  | Preishistorie                                                     |
+| POST           | `/products/:id/prices`  | Preis erfassen (nur anhängen)                                     |
+| GET / POST     | `/stores`               |                                                                   |
 
 ### Rezepte
-| Methode | Pfad | Zweck |
-|---|---|---|
-| GET | `/recipes` | Übersicht mit Filtern, siehe unten |
-| POST | `/recipes` | anlegen (inkl. Zutaten, Schritte) |
-| GET | `/recipes/:id` | Details inkl. aktueller Kennzahlen |
-| PUT | `/recipes/:id` | vollständig ersetzen (Editor speichert alles) |
-| DELETE | `/recipes/:id` | archiviert (`archived_at`) |
-| POST | `/recipes/:id/image` | Bild-Upload (multipart) |
-| GET | `/recipes/:id/calculate?servings=&strategy=&perMember=` | Live-Berechnung für Portionsrechner |
-| POST | `/recipes/:id/cooked` | Kochvorgang protokollieren |
-| GET | `/recipes/compare?ids=a,b,c` | Nebeneinander-Vergleich |
-| POST | `/ingredients/parse` | `{ lines: string[] }` → geparste Zeilen + Kandidaten |
-| POST | `/recipes/import/text` | Rohtext → Entwurf (nicht gespeichert) |
+
+| Methode | Pfad                                                    | Zweck                                                |
+| ------- | ------------------------------------------------------- | ---------------------------------------------------- |
+| GET     | `/recipes`                                              | Übersicht mit Filtern, siehe unten                   |
+| POST    | `/recipes`                                              | anlegen (inkl. Zutaten, Schritte)                    |
+| GET     | `/recipes/:id`                                          | Details inkl. aktueller Kennzahlen                   |
+| PUT     | `/recipes/:id`                                          | vollständig ersetzen (Editor speichert alles)        |
+| DELETE  | `/recipes/:id`                                          | archiviert (`archived_at`)                           |
+| POST    | `/recipes/:id/image`                                    | Bild-Upload (multipart)                              |
+| GET     | `/recipes/:id/calculate?servings=&strategy=&perMember=` | Live-Berechnung für Portionsrechner                  |
+| POST    | `/recipes/:id/cooked`                                   | Kochvorgang protokollieren                           |
+| GET     | `/recipes/compare?ids=a,b,c`                            | Nebeneinander-Vergleich                              |
+| POST    | `/ingredients/parse`                                    | `{ lines: string[] }` → geparste Zeilen + Kandidaten |
+| POST    | `/recipes/import/text`                                  | Rohtext → Entwurf (nicht gespeichert)                |
 
 **Filterparameter für `GET /recipes`** (alle kombinierbar, SDD 5.2):
 
@@ -564,14 +575,16 @@ page, pageSize
 „Vorhandene/fehlende Zutaten“ als Filter folgt in Phase 2 mit der Vorratsverwaltung.
 
 ### Dashboard
-| Methode | Pfad | Zweck |
-|---|---|---|
-| GET | `/dashboard` | Phase 1: Anzahl Rezepte, Ø Kosten/Portion, Ø Eiweiß/Portion, günstigste & eiweißreichste Rezepte, Rezepte mit unvollständigen Daten, zuletzt gekocht |
+
+| Methode | Pfad         | Zweck                                                                                                                                                |
+| ------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET     | `/dashboard` | Phase 1: Anzahl Rezepte, Ø Kosten/Portion, Ø Eiweiß/Portion, günstigste & eiweißreichste Rezepte, Rezepte mit unvollständigen Daten, zuletzt gekocht |
 
 ### Daten
-| Methode | Pfad | Zweck |
-|---|---|---|
-| GET | `/export` | Komplettexport des Haushalts als JSON (SDD 18) |
+
+| Methode | Pfad      | Zweck                                          |
+| ------- | --------- | ---------------------------------------------- |
+| GET     | `/export` | Komplettexport des Haushalts als JSON (SDD 18) |
 
 ---
 
@@ -579,16 +592,16 @@ page, pageSize
 
 ### 9.1 Seiten
 
-| Route | Inhalt |
-|---|---|
-| `/` Dashboard | Kennzahlkacheln, Hinweisliste „Daten unvollständig“ (direkter Link zum Beheben), günstigste/eiweißreichste Rezepte |
-| `/rezepte` | Umschaltbar Karten/Tabelle; Filterleiste (auf Mobil als ausklappbares Panel); Filter im URL-Query (teilbar, Zurück-Taste funktioniert) |
-| `/rezepte/[id]` | Bild, Beschreibung; **Portionsrechner** (Stepper + Knopf „Für Haushalt“); Zutatenliste mit skalierten Mengen; Schritte; Tab **Kosten** (Tabelle je Zutat mit Preisgrundlage und Datum, Strategie-Umschalter); Tab **Nährwerte** (Makro-Balken, pro Portion / pro Mitglied); Vollständigkeitswarnungen |
-| `/rezepte/neu`, `/rezepte/[id]/bearbeiten` | Editor: Stammdaten; Zutaten als mehrzeiliges Textfeld **oder** Zeilenliste → Parser → Zeilen mit Zuordnungs-Chips (grün = sicher, gelb = bitte prüfen, rot = unbekannt); Schritte; Live-Kennzahlen am Rand |
-| `/rezepte/vergleich?ids=` | 2–4 Rezepte nebeneinander, Balkendiagramm Kosten/Makros |
-| `/lebensmittel` | Tabelle mit Suche, Kategorie, Filter „unvollständig“ |
-| `/lebensmittel/[id]` | Stammdaten, Nährwerte mit Quelle, Umrechnungen, Aliase, Produkte mit Preishistorie (Mini-Liniendiagramm), Verwendung in Rezepten |
-| `/einstellungen` | Haushaltsmitglieder mit Portionsfaktor, Standard-Kostenstrategie, Händler, Export |
+| Route                                      | Inhalt                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/` Dashboard                              | Kennzahlkacheln, Hinweisliste „Daten unvollständig“ (direkter Link zum Beheben), günstigste/eiweißreichste Rezepte                                                                                                                                                                                    |
+| `/rezepte`                                 | Umschaltbar Karten/Tabelle; Filterleiste (auf Mobil als ausklappbares Panel); Filter im URL-Query (teilbar, Zurück-Taste funktioniert)                                                                                                                                                                |
+| `/rezepte/[id]`                            | Bild, Beschreibung; **Portionsrechner** (Stepper + Knopf „Für Haushalt“); Zutatenliste mit skalierten Mengen; Schritte; Tab **Kosten** (Tabelle je Zutat mit Preisgrundlage und Datum, Strategie-Umschalter); Tab **Nährwerte** (Makro-Balken, pro Portion / pro Mitglied); Vollständigkeitswarnungen |
+| `/rezepte/neu`, `/rezepte/[id]/bearbeiten` | Editor: Stammdaten; Zutaten als mehrzeiliges Textfeld **oder** Zeilenliste → Parser → Zeilen mit Zuordnungs-Chips (grün = sicher, gelb = bitte prüfen, rot = unbekannt); Schritte; Live-Kennzahlen am Rand                                                                                            |
+| `/rezepte/vergleich?ids=`                  | 2–4 Rezepte nebeneinander, Balkendiagramm Kosten/Makros                                                                                                                                                                                                                                               |
+| `/lebensmittel`                            | Tabelle mit Suche, Kategorie, Filter „unvollständig“                                                                                                                                                                                                                                                  |
+| `/lebensmittel/[id]`                       | Stammdaten, Nährwerte mit Quelle, Umrechnungen, Aliase, Produkte mit Preishistorie (Mini-Liniendiagramm), Verwendung in Rezepten                                                                                                                                                                      |
+| `/einstellungen`                           | Haushaltsmitglieder mit Portionsfaktor, Standard-Kostenstrategie, Händler, Export                                                                                                                                                                                                                     |
 
 ### 9.2 Gestaltung
 
@@ -638,25 +651,25 @@ Jede Aufgabe ist einzeln umsetzbar, endet mit grünen Tests und einem Commit. Re
 
 **T1 – Repository und Werkzeuge**
 pnpm-Monorepo, TypeScript strict, ESLint + Prettier, Vitest, `apps/api`, `apps/web`, `packages/calc`, `packages/shared` als leere Pakete; `docker-compose.dev.yml` mit Postgres 17; `.env.example`; README mit Startanleitung; git init.
-*Fertig, wenn:* `pnpm install && pnpm test && pnpm dev` läuft; Postgres startet per Compose.
+_Fertig, wenn:_ `pnpm install && pnpm test && pnpm dev` läuft; Postgres startet per Compose.
 
 **T2 – Einheitenkatalog und Umrechnung (`packages/shared`, `packages/calc`)**
 Einheitenkatalog mit Aliassen, `toBase()` gemäß Kap. 4.4, Decimal-Hilfsfunktionen, Formatierungsfunktionen (de-DE).
-*Fertig, wenn:* Tests aus Kap. 6.4 zu Einheiten grün sind.
+_Fertig, wenn:_ Tests aus Kap. 6.4 zu Einheiten grün sind.
 
 **T3 – Kosten- und Nährwertberechnung (`packages/calc`)**
 `calculateRecipe(input): RecipeCalcResult` mit Skalierung, Nährwerten, allen vier Kostenstrategien inkl. Fallback, abgeleiteten Kennzahlen, Diät-Flags, Issues; Portionsfaktoren pro Mitglied.
-*Fertig, wenn:* alle Tests aus Kap. 6.4 grün, Abdeckung ≥ 95 %.
+_Fertig, wenn:_ alle Tests aus Kap. 6.4 grün, Abdeckung ≥ 95 %.
 
 ### Backend
 
 **T4 – Datenbankschema und Migrationen**
 Drizzle-Schema für Kap. 5.1–5.6, erste Migration, `pg_trgm`, Stammdaten-Seed (Kategorien, Nährstoffdefinitionen, Nährwertquellen, Rezeptkategorien).
-*Fertig, wenn:* `pnpm db:migrate` auf leerer DB läuft und Integrationstest die Constraints prüft (z. B. `food_nutrients` mit beiden FKs gesetzt wird abgewiesen).
+_Fertig, wenn:_ `pnpm db:migrate` auf leerer DB läuft und Integrationstest die Constraints prüft (z. B. `food_nutrients` mit beiden FKs gesetzt wird abgewiesen).
 
 **T5 – API-Grundgerüst und Auth**
 Fastify-Server, Config-Validierung, Fehlerformat, Zod-Integration, Session-Auth, Login-Rate-Limit, CLI `create-user`, Healthcheck.
-*Fertig, wenn:* geschützte Route ohne Cookie 401 liefert, Login funktioniert, Integrationstests gegen Test-DB laufen.
+_Fertig, wenn:_ geschützte Route ohne Cookie 401 liefert, Login funktioniert, Integrationstests gegen Test-DB laufen.
 
 **T6 – Haushalt und Mitglieder**
 Endpunkte aus Kap. 8 „Auth & Haushalt“.
@@ -669,11 +682,11 @@ CRUD, Preis nur anhängen, Preishistorie; `FoodDataProvider` mit OFF-Adapter und
 
 **T9 – Rezepte und Kennzahlen**
 Rezept-CRUD (PUT ersetzt Zutaten und Schritte transaktional), Modul `metrics`: Daten laden → `calculateRecipe` → `recipe_metrics` schreiben; automatische Neuberechnung bei Änderungen an Rezept, Lebensmittel, Nährwert, Umrechnung, Preis; Endpunkte `calculate`, `compare`, `cooked`; Listen-Endpunkt mit allen Filtern und Sortierungen auf Basis von `recipe_metrics`.
-*Fertig, wenn:* Integrationstest „Preis ändern → Rezeptkosten in Liste aktualisiert“ grün ist; Filterbeispiel aus SDD 5.2 (vegetarisch, ≤ 2,50 €, ≥ 25 g Eiweiß, ≤ 30 min) als Test.
+_Fertig, wenn:_ Integrationstest „Preis ändern → Rezeptkosten in Liste aktualisiert“ grün ist; Filterbeispiel aus SDD 5.2 (vegetarisch, ≤ 2,50 €, ≥ 25 g Eiweiß, ≤ 30 min) als Test.
 
 **T10 – Zutaten-Parser**
 Parser nach Kap. 7.1, Zuordnung nach 7.2, Alias-Lernen; Endpunkt `/ingredients/parse`.
-*Fertig, wenn:* Testkorpus von ≥ 80 realen deutschen Zutatenzeilen ≥ 90 % korrekt in Menge/Einheit/Name zerlegt.
+_Fertig, wenn:_ Testkorpus von ≥ 80 realen deutschen Zutatenzeilen ≥ 90 % korrekt in Menge/Einheit/Name zerlegt.
 
 **T11 – Bild-Upload und Export**
 
@@ -687,7 +700,7 @@ Liste und Detailseite gemäß Kap. 9.1 inkl. Produkt- und Preiserfassung, EAN-Lo
 
 **T14 – Rezepteditor**
 Formular, Zutaten-Eingabe mit Parser und Zuordnungs-Chips, „Lebensmittel neu anlegen“ inline, Schritte per Drag-and-drop sortierbar, Live-Kennzahlen.
-*Fertig, wenn:* Ein Rezept mit 10 Zutaten lässt sich aus eingefügtem Text in unter 3 Minuten anlegen (manueller Test, dokumentiert).
+_Fertig, wenn:_ Ein Rezept mit 10 Zutaten lässt sich aus eingefügtem Text in unter 3 Minuten anlegen (manueller Test, dokumentiert).
 
 **T15 – Rezeptübersicht**
 Karten/Tabelle, kombinierbare Filter im URL, Sortierung, Vollständigkeitsmarker.
@@ -713,10 +726,10 @@ Portionsrechner (Vorschau über `packages/calc` im Browser, Werte aus Backend), 
 
 ## 13. Offene Entscheidungen
 
-| # | Frage | Vorschlag bis zur Entscheidung |
-|---|---|---|
-| 1 | Hosting-Ziel (Homeserver, NAS, VPS)? | Docker Compose, unabhängig vom Ziel |
-| 2 | BLS-4.0-Lizenz und Bezug | Vor T18 klären; Fallback vorhanden |
-| 3 | Rohgewicht vs. Garzustand | Phase 1: Rohgewichte, Hinweis in der UI; Ertragsfaktoren später |
-| 4 | Gemeinsame oder persönliche Logins für Familienmitglieder? | Phase 1: ein Login; Rollenfeld existiert bereits |
-| 5 | Domain/HTTPS | Bestehender Reverse Proxy oder Caddy/Let's Encrypt |
+| #   | Frage                                                      | Vorschlag bis zur Entscheidung                                  |
+| --- | ---------------------------------------------------------- | --------------------------------------------------------------- |
+| 1   | Hosting-Ziel (Homeserver, NAS, VPS)?                       | Docker Compose, unabhängig vom Ziel                             |
+| 2   | BLS-4.0-Lizenz und Bezug                                   | Vor T18 klären; Fallback vorhanden                              |
+| 3   | Rohgewicht vs. Garzustand                                  | Phase 1: Rohgewichte, Hinweis in der UI; Ertragsfaktoren später |
+| 4   | Gemeinsame oder persönliche Logins für Familienmitglieder? | Phase 1: ein Login; Rollenfeld existiert bereits                |
+| 5   | Domain/HTTPS                                               | Bestehender Reverse Proxy oder Caddy/Let's Encrypt              |
