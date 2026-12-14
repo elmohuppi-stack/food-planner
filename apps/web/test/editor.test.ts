@@ -8,6 +8,7 @@ import {
   type IngredientRow,
 } from '../src/lib/ingredient-rows';
 import { move } from '../src/lib/list';
+import { factorFor, householdTarget, scaledAmount } from '../src/lib/scaling';
 import { numberParam, withParams } from '../src/lib/url-state';
 import type { ParsedLine } from '../src/lib/api/types';
 
@@ -180,5 +181,28 @@ describe('numberParam', () => {
     expect(numberParam(p, 'd')).toBeUndefined();
     expect(numberParam(p, 'e')).toBe(0);
     expect(numberParam(p, 'zzz')).toBeUndefined();
+  });
+});
+
+describe('Skalierung', () => {
+  it('faktor und skalierte Mengen', () => {
+    expect(factorFor(4, 6)).toBe(1.5);
+    expect(factorFor(4, 0)).toBe(1);
+    expect(scaledAmount(250, 'g', 1.5)).toBe('375 g');
+    expect(scaledAmount(1, 'el', 1.5)).toBe('1,5 EL');
+    expect(scaledAmount(0.5, 'tl', 1)).toBe('0,5 TL');
+    expect(scaledAmount(0.125, 'g', 1)).toBe('0,13 g');
+    expect(scaledAmount(null, 'g', 2)).toBeNull();
+    expect(scaledAmount(2, null, 1.5)).toBe('3');
+  });
+  it('Haushaltsportionen zählen nur aktive Mitglieder', () => {
+    expect(
+      householdTarget([
+        { portionFactor: 1, active: true },
+        { portionFactor: 0.6, active: true },
+        { portionFactor: 1, active: false },
+      ]),
+    ).toBe(1.6);
+    expect(householdTarget([])).toBe(0);
   });
 });

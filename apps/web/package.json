@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@myfood/calc": "workspace:*",
-    "@myfood/shared": "workspace:*"
+    "@myfood/shared": "workspace:*",
+    "chart.js": "^4.6.3"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
