@@ -42,6 +42,13 @@ scp deploy/nginx-host-myfood.conf elmarhepp:/etc/nginx/sites-available/myfood.co
 ssh elmarhepp 'ln -s /etc/nginx/sites-available/myfood.conf /etc/nginx/sites-enabled/ && nginx -t && systemctl reload nginx && certbot --nginx -d myfood.elmarhepp.de'
 ```
 
+Familienkonten auf einmal anlegen (statt einzeln mit `create-user`): Die Datei `apps/api/seed/familie.json` nach der Vorlage `accounts.example.json` anlegen, ohne Passwörter. Dann auf dem Server im Container laufen lassen; für jedes neue Konto wird das Passwort verdeckt abgefragt, vorhandene Konten bleiben unverändert:
+
+```bash
+scp apps/api/seed/familie.json elmarhepp:/tmp/familie.json
+ssh -t elmarhepp 'cd /var/www/myfood && docker compose cp /tmp/familie.json myfood-api:/tmp/familie.json && rm -f /tmp/familie.json && docker compose exec -it myfood-api node_modules/.bin/tsx src/cli/seed-accounts.ts --file /tmp/familie.json; docker compose exec myfood-api rm -f /tmp/familie.json'
+```
+
 Danach nach jedem Update: `./deploy.sh main elmarhepp`.
 
 Prüfen: `curl -s https://myfood.elmarhepp.de/api/v1/health/ready`, `docker ps`, `free -h`, und die

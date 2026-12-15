@@ -1,0 +1,8 @@
+{
+  "household": "Familie Beispiel",
+  "users": [
+    { "email": "anna@example.test", "name": "Anna", "role": "owner" },
+    { "email": "ben@example.test", "name": "Ben", "role": "member" },
+    { "email": "gast@example.test", "name": "Gast", "role": "viewer" }
+  ]
+}

@@ -22,7 +22,8 @@
     "db:migrate": "pnpm --filter @myfood/api db:migrate",
     "db:generate": "pnpm --filter @myfood/api db:generate",
     "test:e2e": "playwright test",
-    "seed:dev": "pnpm --filter @myfood/api seed-dev"
+    "seed:dev": "pnpm --filter @myfood/api seed-dev",
+    "seed:accounts": "pnpm --filter @myfood/api seed-accounts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -13,3 +13,7 @@ data/
 backups/
 test-results/
 playwright-report/
+
+# Echte Familienkonten gehören nicht ins Repository; nur die Vorlage ist versioniert
+apps/api/seed/*.json
+!apps/api/seed/accounts.example.json
